@@ -1,7 +1,14 @@
 <?php
+// Matikan pesan deprecated dan notice agar tidak memenuhi error_log di hosting
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
+ini_set('display_errors', '0');
+
 if (file_exists(__DIR__ . '/mysql_shim.php')) {
     require_once __DIR__ . '/mysql_shim.php';
 }
+
+// Set zona waktu default ke Waktu Indonesia Barat (WIB)
+date_default_timezone_set('Asia/Jakarta');
 
 // Deteksi apakah sedang berjalan di server lokal atau hosting (kompatibel PHP 5.6 - 8.x)
 $host_name = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : (isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : '');
@@ -48,5 +55,3 @@ if (!mysql_select_db($dbase, $koneksi)) {
 
 @mysql_query("SET NAMES 'utf8'", $koneksi);
 @mysql_query("SET sql_mode = ''", $koneksi);
-?>
-

@@ -1,396 +1,452 @@
+<?php
+require_once __DIR__ . '/apps_data.php';
+?>
 <!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-        <title>Monit Gangguan</title>
-        <meta content="Admin Dashboard" name="description" />
-        <meta content="Mannatthemes" name="author" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+    <title>Portal Aplikasi Jaringan - PT PLN (Persero)</title>
+    <meta content="Portal Khusus Aplikasi Jaringan PLN: Monitoring Jaringan dan SIMANTAP" name="description">
+    
+    <!-- Google Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css">
+    <link href="assets/css/icons.css" rel="stylesheet" type="text/css">
 
-      <!--  <link rel="shortcut icon" href="assets/images/favicon.ico">-->
+    <style>
+        :root {
+            --pln-primary: #0074b7;
+            --pln-dark: #004d7c;
+            --pln-yellow: #f8cf1c;
+            --pln-green: #2ecc71;
+            --pln-green-dark: #27ae60;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --bg-page: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --card-hover-shadow: 0 16px 28px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+        }
 
-        <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css">
-        <link href="assets/css/icons.css" rel="stylesheet" type="text/css">
-        <link href="assets/css/style.css?v=<?php echo time(); ?>" rel="stylesheet" type="text/css">
-        <style>
-            html, body, #wrapper {
-                width: 100vw !important;
-                max-width: 100vw !important;
-                height: 100% !important;
-                overflow: hidden !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                box-sizing: border-box !important;
-            }
-            .content-page {
-                margin-left: 240px;
-                width: calc(100vw - 240px);
-                max-width: calc(100vw - 240px);
-                height: 100vh !important;
-                overflow: hidden !important;
-                float: left !important;
-                box-sizing: border-box !important;
-                transition: all 0.3s ease;
-            }
-            #wrapper.enlarged .content-page {
-                margin-left: 0 !important;
-                width: 100vw !important;
-                max-width: 100vw !important;
-            }
-            @media (max-width: 768px) {
-                .content-page {
-                    margin-left: 0 !important;
-                    width: 100vw !important;
-                    max-width: 100vw !important;
-                }
-            }
-            
-            /* Responsive layout for Split Screen on Laptop / Tablet */
-            @media (min-width: 769px) and (max-width: 1150px) {
-                .left.side-menu {
-                    margin-left: -240px !important;
-                    transition: all 0.3s ease;
-                }
-                .content-page {
-                    margin-left: 0 !important;
-                    width: 100vw !important;
-                    max-width: 100vw !important;
-                }
-                /* Show sidebar and shift content when toggled (.enlarged) */
-                #wrapper.enlarged .left.side-menu {
-                    margin-left: 0 !important;
-                    width: 240px !important;
-                }
-                #wrapper.enlarged .content-page {
-                    margin-left: 240px !important;
-                    width: calc(100vw - 240px) !important;
-                    max-width: calc(100vw - 240px) !important;
-                }
-            }
-            
+        * {
+            box-sizing: border-box;
+        }
 
-            .content {
-                width: 100% !important;
-                height: 100% !important;
-                overflow: hidden !important;
-                padding: 0 !important;
-                box-sizing: border-box !important;
-            }
-            .topbar {
-                width: 100% !important;
-                max-width: 100% !important;
-                background-color: #242c6d !important;
-                box-sizing: border-box !important;
-            }
-            .topbar-left, .left .topbar-left {
-                height: 70px !important;
-                min-height: 70px !important;
-                max-height: 70px !important;
-                line-height: 70px !important;
-                background-color: #242c6d !important;
-            }
-            .navbar-custom {
-                width: 100% !important;
-                max-width: 100% !important;
-                height: 70px !important;
-                background-color: #242c6d !important;
-                margin: 0 !important;
-                padding: 0 20px !important;
-                box-sizing: border-box !important;
-                display: flex !important;
-                justify-content: space-between !important;
-                align-items: center !important;
-            }
-            .navbar-custom p {
-                margin: 0 !important;
-                line-height: 70px !important;
-            }
-        </style>
-    </head>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar Container */
+        .portal-topbar {
+            background-color: #ffffff;
+            border-bottom: 3px solid #ffca28;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .portal-brand {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            gap: 14px;
+        }
+
+        .portal-brand:hover {
+            text-decoration: none;
+        }
+
+        .brand-logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pln-emblem {
+            height: 44px;
+            width: auto;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .brand-title {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: #0284c7;
+            margin: 0;
+            text-transform: uppercase;
+        }
 
 
-    <body class="fixed-left">
 
-        <!-- Loader -->
-        <div id="preloader"><div id="status"><div class="spinner"></div></div></div>
+        /* Main Container */
+        .portal-main {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 36px 20px 50px 20px;
+        }
 
-        <!-- Begin page -->
-        <div id="wrapper">
+        /* Search Section */
+        .search-wrapper {
+            margin-bottom: 34px;
+        }
 
-            <!-- ========== Left Sidebar Start ========== -->
-            <div class="left side-menu">
-                <button type="button" class="button-menu-mobile button-menu-mobile-topbar open-left waves-effect">
-                    <i class="ion-close"></i>
-                </button>
+        .search-box {
+            position: relative;
+            background: #ffffff;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(2, 132, 199, 0.08);
+            display: flex;
+            align-items: center;
+            padding: 6px 20px;
+            transition: all 0.2s ease;
+        }
 
-                <!-- LOGO -->
-                <div class="topbar-left" style="height: 70px !important; min-height: 70px !important; max-height: 70px !important; padding: 0 !important; margin: 0 !important; line-height: 70px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important;">
-                    <div class="text-center" style="width: 100% !important; margin: 0 !important; padding: 0 !important;">
-                        <a href="index.php" class="logo" style="line-height: normal !important; margin: 0 !important; padding: 0 !important; display: block !important;">
-                            <span style="color:white; font-size: 15px; font-weight: 600; display: inline-block; vertical-align: middle;">Monitoring Gangguan</span>
-                        </a>
-                    </div>
+        .search-box:focus-within {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.15);
+        }
+
+        .search-box i.search-icon {
+            font-size: 22px;
+            color: #0284c7;
+            margin-right: 14px;
+        }
+
+        .search-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            font-weight: 500;
+            color: #1e293b;
+            padding: 10px 0;
+            background: transparent;
+        }
+
+        .search-input::placeholder {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .search-clear {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 20px;
+            cursor: pointer;
+            display: none;
+            padding: 4px;
+        }
+
+        .search-clear:hover {
+            color: #ef4444;
+        }
+
+        /* Applications Grid (Centered for 2 cards) */
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 28px;
+            max-width: 820px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 680px) {
+            .apps-grid {
+                grid-template-columns: 1fr;
+                max-width: 380px;
+            }
+            .portal-topbar {
+                padding: 12px 18px;
+            }
+            .brand-title {
+                font-size: 20px;
+            }
+        }
+
+        /* Card Design */
+        .app-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            text-decoration: none !important;
+            color: inherit;
+        }
+
+        .app-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--card-hover-shadow);
+            border-color: #0284c7;
+            text-decoration: none;
+        }
+
+        .card-thumbnail-wrap {
+            width: 100%;
+            height: 190px;
+            background: #f1f5f9;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .card-thumbnail {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .app-card:hover .card-thumbnail {
+            transform: scale(1.04);
+        }
+
+        .card-body-wrap {
+            padding: 16px 20px;
+            text-align: center;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 0 0 4px 0;
+            transition: color 0.2s ease;
+        }
+
+        .app-card:hover .app-title {
+            color: #0284c7;
+        }
+
+        .app-desc {
+            font-size: 12.5px;
+            color: #64748b;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        /* No Results State */
+        .no-results {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 50px 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px dashed #cbd5e1;
+            display: none;
+        }
+
+        .no-results i {
+            font-size: 44px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        /* Footer */
+        .portal-footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 18px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: auto;
+        }
+
+        .portal-footer a {
+            color: #0284c7;
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Header -->
+    <header class="portal-topbar">
+        <a href="index.php" class="portal-brand">
+            <div class="brand-logo-wrap">
+                <img src="assets/images/apps/pln_logo.svg" alt="PLN Logo" class="pln-emblem">
+                <div class="brand-text">
+                    <h1 class="brand-title">JARINGAN</h1>
+                    <span class="brand-subtitle">PORTAL APLIKASI JARINGAN</span>
                 </div>
-
-                <div class="sidebar-inner niceScrollleft">
-
-                    <div id="sidebar-menu">
-                        <ul>
-                            <li class="menu-title">Main</li>
-
-                            <li class="active">
-                                <a href="index.php" class="waves-effect active">
-                                    <i class="mdi mdi-airplay"></i>
-                                   <span> Dashboard <!--<span class="badge badge-pill badge-primary float-right">7</span>--></span>
-                                </a>
-                            </li>
-
-                         <!--   <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-layers"></i> <span> Advanced UI </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="advanced-highlight.html">Highlight</a></li>
-                                    <li><a href="advanced-rating.html">Rating</a></li>
-                                    <li><a href="advanced-alertify.html">Alertify</a></li>
-                                    <li><a href="advanced-rangeslider.html">Range Slider</a></li>
-                                </ul>
-                            </li>
-
-                            <li>
-                                <a href="calendar.html" class="waves-effect"><i class="mdi mdi-calendar-clock"></i><span> Calendar </span></a>
-                            </li>-->
-
-                            <li class="menu-title">Data Monitor</li>
-                             <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-monitor"></i><span> Rekap</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
-                                <ul class="list-unstyled">
-                                    <li><a href="rekapharian.php" target="frame2367" class="waves-effect">Harian</a></li>
-                                    <li><a href="rekapbulanan.php" target="frame2367" class="waves-effect">Bulanan</a></li>
-                                    <li><a href="rekaptahunan.php" target="frame2367" class="waves-effect">Tahunan</a></li>
-                                     <li><a href="rekapukurgardu.php" target="frame2367" class="waves-effect">Ukur Gardu</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="entridata.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database-plus"></i><span>Entri Data</span></a>
-                            </li>
-                              <li>
-                                <a href="ukurgardu.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database-plus"></i><span>Upload Ukur Gardu</span></a>
-                            </li>
-                          <!--  <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-bullseye"></i> <span> UI Elements </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="ui-buttons.html">Buttons</a></li>
-                                    <li><a href="ui-cards.html">Cards</a></li>
-                                    <li><a href="ui-tabs-accordions.html">Tabs &amp; Accordions</a></li>
-                                    <li><a href="ui-modals.html">Modals</a></li>
-                                    <li><a href="ui-images.html">Images</a></li>
-                                    <li><a href="ui-alerts.html">Alerts</a></li>
-                                    <li><a href="ui-progressbars.html">Progress Bars</a></li>
-                                    <li><a href="ui-dropdowns.html">Dropdowns</a></li>
-                                    <li><a href="ui-lightbox.html">Lightbox</a></li>
-                                    <li><a href="ui-navs.html">Navs</a></li>
-                                    <li><a href="ui-pagination.html">Pagination</a></li>
-                                    <li><a href="ui-popover-tooltips.html">Popover & Tooltips</a></li>
-                                    <li><a href="ui-badge.html">Badge</a></li>
-                                    <li><a href="ui-carousel.html">Carousel</a></li>
-                                    <li><a href="ui-video.html">Video</a></li>
-                                    <li><a href="ui-typography.html">Typography</a></li>
-                                    <li><a href="ui-sweet-alert.html">Sweet-Alert</a></li>
-                                    <li><a href="ui-grid.html">Grid</a></li>
-                                </ul>
-                            </li>
-
-                            <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-clipboard-outline"></i><span> Forms </span> <span class="badge badge-pill badge-info float-right">8</span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="form-elements.html">Form Elements</a></li>
-                                    <li><a href="form-validation.html">Form Validation</a></li>
-                                    <li><a href="form-advanced.html">Form Advanced</a></li>
-                                    <li><a href="form-editors.html">Form Editors</a></li>
-                                    <li><a href="form-uploads.html">Form File Upload</a></li>
-                                    <li><a href="form-mask.html">Form Mask</a></li>
-                                    <li><a href="form-summernote.html">Summernote</a></li>
-                                    <li><a href="form-xeditable.html">Form Xeditable</a></li>
-                                </ul>
-                            </li>
-
-                            <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-gauge"></i><span> Charts </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="charts-morris.html">Morris Chart</a></li>
-                                    <li><a href="charts-chartist.html">Chartist Chart</a></li>
-                                    <li><a href="charts-chartjs.html">Chartjs Chart</a></li>
-                                    <li><a href="charts-flot.html">Flot Chart</a></li>
-                                    <li><a href="charts-c3.html">C3 Chart</a></li>
-                                    <li><a href="charts-other.html">Jquery Knob Chart</a></li>
-                                </ul>
-                            </li>
-
-                            <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-cards-outline"></i> <span> Icons </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="icons-material.html">Material Design</a></li>
-                                    <li><a href="icons-ion.html">Ion Icons</a></li>
-                                    <li><a href="icons-fontawesome.html">Font Awesome</a></li>
-                                    <li><a href="icons-themify.html">Themify Icons</a></li>
-                                    <li><a href="icons-dripicons.html">Dripicons</a></li>
-                                    <li><a href="icons-typicons.html">Typicons Icons</a></li>
-                                </ul>
-                            </li>
-
-                            <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-table"></i><span> Tables </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="tables-basic.html">Basic Tables</a></li>
-                                    <li><a href="tables-datatable.html">Data Table</a></li>
-                                    <li><a href="tables-responsive.html">Responsive Table</a></li>
-                                    <li><a href="tables-editable.html">Editable Table</a></li>
-                                </ul>
-                            </li>-->
-
-                            <li class="menu-title">Master Data</li>
-                            <li>
-                                <a href="masterunit.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Unit </span></a>
-                            </li>
-                            <li>
-                                <a href="masterpenyulang.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Penyulang</span></a>
-                            </li>
-                            <li>
-                                <a href="masterkeypoint.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Keypoint</span></a>
-                            </li>
-                             <li>
-                                <a href="mastercuaca.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Cuaca</span></a>
-                            </li>
-                             <li>
-                                <a href="masterjenisgangguan.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Jenis Gangguan</span></a>
-                            </li>
-                          <!--  <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-map-marker-multiple"></i><span> Maps </span> <span class="badge badge-pill badge-danger float-right">2</span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="maps-google.html"> Google Map</a></li>
-                                    <li><a href="maps-vector.html"> Vector Map</a></li>
-                                </ul>
-                            </li>
-
-                            <li class="has_sub">
-                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-google-pages"></i><span> Pages </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
-                                <ul class="list-unstyled">
-                                    <li><a href="pages-login.html">Login</a></li>
-                                    <li><a href="pages-register.html">Register</a></li>
-                                    <li><a href="pages-recoverpw.html">Recover Password</a></li>
-                                    <li><a href="pages-lock-screen.html">Lock Screen</a></li>
-                                    <li><a href="pages-blank.html">Blank Page</a></li>
-                                    <li><a href="pages-404.html">Error 404</a></li>
-                                    <li><a href="pages-500.html">Error 500</a></li>
-                                </ul>
-                            </li>-->
-
-                        </ul>
-                    </div>
-                    <div class="clearfix"></div>
-                </div> <!-- end sidebarinner -->
             </div>
-            <!-- Left Sidebar End -->
+        </a>
 
-            <!-- Start right Content here -->
 
-            <div class="content-page">
-                <!-- Start content -->
-                <div class="content">
+    </header>
 
-                    <!-- Top Bar Start -->
-                    <div class="topbar">
+    <!-- Main Content Area -->
+    <main class="portal-main">
 
-                        <nav class="navbar-custom">
-
-                            <ul class="list-inline menu-left mb-0" style="display: inline-flex; align-items: center; height: 70px;">
-                                <li style="list-style: none;">
-                                    <button class="button-menu-mobile open-left waves-light waves-effect">
-                                        <i class="mdi mdi-menu"></i>
-                                    </button>
-                                </li>                                
-                            </ul>
-
-                            <ul class="list-inline float-right mb-0" style="display: inline-flex; align-items: center; height: 70px; margin: 0; padding: 0;">
-                                <li class="list-inline-item dropdown notification-list" style="height: 70px; display: inline-flex; align-items: center; margin: 0;">
-                                    <p style="color:#ffffff; font-weight: 600; margin: 0; padding: 0 15px;">
-                                        <script type="text/javascript">
-                                            function date_time(id)
-                                            {
-                                                date = new Date;
-                                                year = date.getFullYear();
-                                                month = date.getMonth();
-                                                months = new Array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
-                                                d = date.getDate();
-                                                day = date.getDay();
-                                                days = new Array('Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu');
-                                                h = date.getHours();
-                                                if(h<10) { h = "0"+h; }
-                                                m = date.getMinutes();
-                                                if(m<10) { m = "0"+m; }
-                                                s = date.getSeconds();
-                                                if(s<10) { s = "0"+s; }
-                                                result = ''+days[day]+', '+d+' '+months[month]+' '+year+' '+h+':'+m+':'+s;
-                                                document.getElementById(id).innerHTML = result;
-                                                setTimeout('date_time("'+id+'");','1000');
-                                                return true;
-                                            }
-                                        </script>
-                                        <span id="date_time"></span>
-                                        <script type="text/javascript">window.onload = date_time('date_time');</script>
-                                    </p>
-                                </li>
-
-                            </ul>
-
-                        </nav>
-
-                    </div>
-                    <!-- Top Bar End -->
-
-                  
-
-                       
-
-                     
-                                
-                                 <div style="width: 100%; margin: 0; padding: 20px 15px 0 15px; height: calc(100vh - 150px); box-sizing: border-box; overflow: hidden;">
-                                     <iframe allowTransparency="true" frameborder="0" scrolling="auto" style="width:100%; height:100%; border:none;" name="frame2367" src='visualisasi.php'></iframe>
-                                 </div>
-                             </div>                            <!-- end page title end breadcrumb -->
-                            
-
-                       
-
-                   
-
-                </div> <!-- content -->
-
-                <footer class="footer">
-                    © 2025 PLN UP3 Ponorogo
-                </footer>
-
+        <!-- Search Bar Section -->
+        <section class="search-wrapper">
+            <div class="search-box">
+                <i class="mdi mdi-magnify search-icon"></i>
+                <input type="text" id="searchInput" class="search-input" placeholder="Cari Aplikasi..." autocomplete="off">
+                <button type="button" id="clearSearchBtn" class="search-clear" title="Hapus Pencarian">&times;</button>
             </div>
-            <!-- End Right content here -->
+        </section>
 
+        <!-- Applications Grid -->
+        <section class="apps-grid" id="appsGrid">
+
+            <?php foreach ($apps as $app): ?>
+                <?php
+                    $app_target = isset($app['target']) ? $app['target'] : '_self';
+                    $app_desc   = isset($app['desc']) ? $app['desc'] : '';
+                    $app_title  = isset($app['title']) ? $app['title'] : '';
+                    $app_image  = isset($app['image']) ? $app['image'] : '';
+                    $app_url    = isset($app['url']) ? $app['url'] : '#';
+                ?>
+                <a href="<?php echo htmlspecialchars($app_url); ?>" 
+                   target="<?php echo htmlspecialchars($app_target); ?>" 
+                   class="app-card" 
+                   data-title="<?php echo htmlspecialchars(strtolower($app_title)); ?>" 
+                   data-desc="<?php echo htmlspecialchars(strtolower($app_desc)); ?>"
+                   title="<?php echo htmlspecialchars($app_title . ($app_desc ? ' - ' . $app_desc : '')); ?>">
+
+                    <div class="card-thumbnail-wrap">
+                        <img src="<?php echo htmlspecialchars($app_image); ?>" 
+                             alt="<?php echo htmlspecialchars($app_title); ?>" 
+                             class="card-thumbnail"
+                             loading="lazy">
+                    </div>
+
+                    <div class="card-body-wrap">
+                        <div class="app-title">
+                            <?php echo htmlspecialchars($app_title); ?>
+                        </div>
+                        <?php if (!empty($app_desc)): ?>
+                            <p class="app-desc"><?php echo htmlspecialchars($app_desc); ?></p>
+                        <?php endif; ?>
+                    </div>
+                </a>
+            <?php endforeach; ?>
+
+            <!-- Empty Search State -->
+            <div class="no-results" id="noResultsState">
+                <i class="mdi mdi-file-search-outline"></i>
+                <h5 style="font-weight: 700; color: #334155; margin-bottom: 6px;">Aplikasi Tidak Ditemukan</h5>
+                <p style="color: #64748b; margin-bottom: 15px; font-size: 13.5px;">Tidak ditemukan aplikasi jaringan dengan kata kunci tersebut.</p>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btnResetSearch">Reset Pencarian</button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="portal-footer">
+        <div>
+            Copyright &copy; <?php echo date('Y'); ?> PT PLN (Persero) - Portal Aplikasi Jaringan
         </div>
-        <!-- END wrapper -->
+        <div style="margin-top: 4px; font-size: 12px; color: #94a3b8;">
+            <a href="monitoring.php">Monitoring Jaringan</a> &bull; <a href="https://jaringanponorogo.com/simantap/login.php" target="_blank">SIMANTAP</a>
+        </div>
+    </footer>
 
+    <!-- Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+            const appCards = document.querySelectorAll('.apps-grid .app-card');
+            const noResultsState = document.getElementById('noResultsState');
+            const btnResetSearch = document.getElementById('btnResetSearch');
 
-        <!-- jQuery  -->
-        <script src="assets/js/jquery.min.js"></script>
-        <script src="assets/js/popper.min.js"></script>
-        <script src="assets/js/bootstrap.min.js"></script>
-        <script src="assets/js/modernizr.min.js"></script>
-        <script src="assets/js/detect.js"></script>
-        <script src="assets/js/fastclick.js"></script>
-        <script src="assets/js/jquery.blockUI.js"></script>
-        <script src="assets/js/waves.js"></script>
-        <script src="assets/js/jquery.nicescroll.js"></script>
+            function filterApps() {
+                const query = searchInput.value.trim().toLowerCase();
+                let visibleCount = 0;
 
-        <!-- App js -->
-        <script src="assets/js/app.js?v=<?php echo time(); ?>"></script>
+                if (query.length > 0) {
+                    clearSearchBtn.style.display = 'block';
+                } else {
+                    clearSearchBtn.style.display = 'none';
+                }
 
-    </body>
+                appCards.forEach(function(card) {
+                    const title = card.getAttribute('data-title') || '';
+                    const desc = card.getAttribute('data-desc') || '';
+
+                    const matchesQuery = query === '' || 
+                                         title.includes(query) || 
+                                         desc.includes(query);
+
+                    if (matchesQuery) {
+                        card.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                if (visibleCount === 0) {
+                    noResultsState.style.display = 'block';
+                } else {
+                    noResultsState.style.display = 'none';
+                }
+            }
+
+            searchInput.addEventListener('input', filterApps);
+
+            clearSearchBtn.addEventListener('click', function() {
+                searchInput.value = '';
+                searchInput.focus();
+                filterApps();
+            });
+
+            if (btnResetSearch) {
+                btnResetSearch.addEventListener('click', function() {
+                    searchInput.value = '';
+                    filterApps();
+                });
+            }
+        });
+    </script>
+</body>
 </html>

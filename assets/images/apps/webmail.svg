@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="100%" height="100%">
+  <!-- Left Blue Outlook Block -->
+  <rect x="0" y="0" width="140" height="180" fill="#0078d4"/>
+  <!-- Outlook icon -->
+  <rect x="45" y="65" width="50" height="50" rx="10" fill="#ffffff"/>
+  <rect x="35" y="75" width="35" height="35" rx="6" fill="#0078d4"/>
+  <circle cx="52" cy="92" r="8" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <polygon points="62,75 88,90 88,110 62,95" fill="#50e6ff" opacity="0.8"/>
+  <polygon points="62,95 88,110 62,110" fill="#004578" opacity="0.6"/>
+
+  <!-- Right White Block -->
+  <rect x="140" y="0" width="180" height="180" fill="#ffffff"/>
+  <text x="170" y="65" fill="#0078d4" font-family="'Segoe UI', sans-serif" font-size="18" font-weight="600">Outlook</text>
+  <rect x="170" y="80" width="115" height="20" rx="3" fill="#ffffff" stroke="#8a8886"/>
+  <text x="178" y="93" fill="#605e5c" font-family="'Segoe UI', sans-serif" font-size="8">someone@pln.co.id</text>
+  <rect x="170" y="112" width="60" height="20" rx="3" fill="#0078d4"/>
+  <text x="188" y="125" fill="#ffffff" font-family="'Segoe UI', sans-serif" font-size="9" font-weight="bold">Sign In</text>
+</svg>

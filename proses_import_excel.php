@@ -1,5 +1,6 @@
 <?php
 include "connect.php";
+include_once "kodej_helper.php";
 
 function compressImage($source, $destination, $quality = 70) {
     $info = @getimagesize($source);
@@ -115,7 +116,15 @@ header('Content-Type: application/json');
 
 // Get JSON input
 $input = file_get_contents('php://input');
-$data = json_decode($input, true);
+$decoded = json_decode($input, true);
+
+$duplicate_mode = 'replace';
+if (is_array($decoded) && isset($decoded['rows']) && is_array($decoded['rows'])) {
+    $duplicate_mode = (isset($decoded['duplicate_mode']) && $decoded['duplicate_mode'] === 'skip') ? 'skip' : 'replace';
+    $data = $decoded['rows'];
+} else {
+    $data = $decoded;
+}
 
 if (!$data || !is_array($data)) {
     echo json_encode(['success' => false, 'message' => 'Data tidak valid atau kosong.']);
@@ -284,6 +293,7 @@ if ($q) {
 $inserted = 0;
 $updated = 0;
 $skipped = 0;
+$duplicate_skipped = 0;
 $errors = [];
 
 foreach ($data as $index => $row) {
@@ -301,7 +311,7 @@ foreach ($data as $index => $row) {
     $tag_tgl = '';
     $tglgangguan = parseCustomDateTime($raw_tglgangguan, $tag_tgl);
     
-    $raw_kat = isset($row['Kategori Gangguan']) ? strtoupper(trim($row['Kategori Gangguan'])) : '';
+    $raw_kat = isset($row['Kategori Gangguan']) ? strtoupper(trim($row['Kategori Gangguan'])) : (isset($row['Kat. Gangguan']) ? strtoupper(trim($row['Kat. Gangguan'])) : '');
     if (!empty($raw_kat)) {
         $kat_gangguan = $raw_kat;
     } elseif (!empty($tag_tgl) && in_array($tag_tgl, ['REC', 'PMT'])) {
@@ -310,7 +320,7 @@ foreach ($data as $index => $row) {
         $kat_gangguan = 'REC';
     } elseif (stripos($raw_tglgangguan, 'PMT') !== false) {
         $kat_gangguan = 'PMT';
-    } elseif (!empty($row['Keypoint ID'])) {
+    } elseif (!empty($row['Keypoint ID']) || !empty($row['Keypoint'])) {
         $kat_gangguan = 'REC';
     } else {
         $kat_gangguan = 'PMT';
@@ -433,7 +443,7 @@ foreach ($data as $index => $row) {
     }
     
     // 5. Keypoint ID
-    $raw_keypoint = isset($row['Keypoint ID']) ? strtoupper(trim($row['Keypoint ID'])) : '';
+    $raw_keypoint = isset($row['Keypoint ID']) ? strtoupper(trim($row['Keypoint ID'])) : (isset($row['Keypoint']) ? strtoupper(trim($row['Keypoint'])) : '');
     $keypointid = '';
     if (!empty($raw_keypoint)) {
         $raw_kp_nospace = str_replace([' ', '-', '_'], '', $raw_keypoint);
@@ -608,7 +618,7 @@ foreach ($data as $index => $row) {
         $tglmasuk = $tglgangguan;
     }
     
-    $relay = isset($row['Relay Kerja']) ? strtoupper(trim($row['Relay Kerja'])) : '';
+    $relay = isset($row['Relay Kerja']) ? strtoupper(trim($row['Relay Kerja'])) : (isset($row['Relay']) ? strtoupper(trim($row['Relay'])) : '');
     if (empty($relay) && !empty($tag_masuk)) {
         $relay = $tag_masuk;
     }
@@ -616,10 +626,10 @@ foreach ($data as $index => $row) {
     $fasa = isset($row['Fasa']) ? mysql_real_escape_string(strtoupper(trim($row['Fasa']))) : '';
     
     $kv0 = isset($row['KV 0']) ? floatval($row['KV 0']) : 0;
-    $inetral = isset($row['I N']) ? floatval($row['I N']) : 0;
-    $ir = isset($row['I R']) ? floatval($row['I R']) : 0;
-    $ies = isset($row['I S']) ? floatval($row['I S']) : 0;
-    $it = isset($row['I T']) ? floatval($row['I T']) : 0;
+    $inetral = isset($row['I N']) ? floatval($row['I N']) : (isset($row['IN']) ? floatval($row['IN']) : 0);
+    $ir = isset($row['I R']) ? floatval($row['I R']) : (isset($row['IR']) ? floatval($row['IR']) : 0);
+    $ies = isset($row['I S']) ? floatval($row['I S']) : (isset($row['IS']) ? floatval($row['IS']) : 0);
+    $it = isset($row['I T']) ? floatval($row['I T']) : (isset($row['IT']) ? floatval($row['IT']) : 0);
     
     // 8. Cuaca
     $raw_cuaca = isset($row['Cuaca']) ? strtoupper(trim($row['Cuaca'])) : '';
@@ -705,14 +715,46 @@ foreach ($data as $index => $row) {
     $escaped_kategori = mysql_real_escape_string($kategorigangguan);
     $escaped_relay = mysql_real_escape_string($relay);
     
-    $check = mysql_query("SELECT idgangguan, foto1, foto2 FROM datagangguan WHERE $dup_where LIMIT 1");
+    $kj_fields = [
+        'tglgangguan' => $escaped_tgl,
+        'kat_gangguan' => $escaped_kat,
+        'unit' => $unit,
+        'penyulang' => $penyulang_code,
+        'keypointid' => $keypointid,
+        'kategorigangguan' => $escaped_kategori,
+        'tglmasuk' => $escaped_tglmasuk,
+        'relay' => $escaped_relay,
+        'fasa' => $fasa,
+        'kv0' => $kv0,
+        'inetral' => $inetral,
+        'ir' => $ir,
+        'ies' => $ies,
+        'it' => $it,
+        'cuacakode' => $cuacakode,
+        'jeniskode' => $jeniskode,
+        'hasiltemuan' => $hasiltemuan,
+        'foto1' => $foto1,
+        'foto2' => $foto2,
+        'latlokasi' => $latlokasi,
+        'longlokasi' => $longlokasi,
+        'kodegangguan' => $kodegangguan
+    ];
+
+    $check = mysql_query("SELECT idgangguan, foto1, foto2, latlokasi, longlokasi FROM datagangguan WHERE $dup_where LIMIT 1");
     if ($check && mysql_num_rows($check) > 0) {
+        if ($duplicate_mode === 'skip') {
+            $duplicate_skipped++;
+            continue;
+        }
+
         $existing = mysql_fetch_assoc($check);
         $existing_id = $existing['idgangguan'];
         
-        // Tetap gunakan foto lama jika di file baru tidak menyertakan foto
+        // Tetap gunakan foto & koordinat lama jika di file baru tidak menyertakan foto / koordinat
         $final_foto1 = !empty($foto1) ? $foto1 : $existing['foto1'];
         $final_foto2 = !empty($foto2) ? $foto2 : $existing['foto2'];
+        $final_lat = ($latlokasi !== '') ? $latlokasi : $existing['latlokasi'];
+        $final_long = ($longlokasi !== '') ? $longlokasi : $existing['longlokasi'];
 
         $update_sql = "UPDATE datagangguan SET 
             tglgangguan = '$escaped_tgl',
@@ -734,13 +776,14 @@ foreach ($data as $index => $row) {
             hasiltemuan = '$hasiltemuan',
             foto1 = '$final_foto1',
             foto2 = '$final_foto2',
-            latlokasi = '$latlokasi',
-            longlokasi = '$longlokasi'
+            latlokasi = '$final_lat',
+            longlokasi = '$final_long'
             WHERE idgangguan = $existing_id";
         
         $res_up = mysql_query($update_sql);
         if ($res_up) {
             $updated++;
+            upsertRekapKodeJFromImport($dup_where, $kj_fields, 'replace');
         } else {
             $errors[] = "Baris $rowNum: Gagal memperbarui data (" . mysql_error() . ")";
         }
@@ -761,14 +804,17 @@ foreach ($data as $index => $row) {
     $res = mysql_query($sql);
     if ($res) {
         $inserted++;
+        upsertRekapKodeJFromImport($dup_where, $kj_fields, $duplicate_mode);
     } else {
         $errors[] = "Baris $rowNum: Gagal menyimpan data ke database (" . mysql_error() . ")";
     }
 }
 
 echo json_encode([
-    'success' => count($errors) === 0 || $inserted > 0 || $updated > 0,
+    'success' => count($errors) === 0 || $inserted > 0 || $updated > 0 || $duplicate_skipped > 0,
     'inserted' => $inserted,
     'updated' => $updated,
+    'duplicate_skipped' => $duplicate_skipped,
+    'skipped' => $skipped,
     'errors' => $errors
 ]);

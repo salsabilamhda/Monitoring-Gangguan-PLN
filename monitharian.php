@@ -1,5 +1,6 @@
 <?php
 include "connect.php";
+include_once "kodej_helper.php";
 
 if (!function_exists('compressImage')) {
     function compressImage($source, $destination, $quality = 70) {
@@ -42,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
     $qf = mysql_query("SELECT foto1,foto2 FROM datagangguan WHERE idgangguan=$id_hapus");
     if($rf = mysql_fetch_assoc($qf)){
         foreach($rf as $f){
-            if(!empty($f) && file_exists("uploads/".$f)) unlink("uploads/".$f);
+            if(!empty($f)) safeUnlinkUploadIfUnused($f, 'rekap_gangguan_kode_j');
         }
     }
     mysql_query("DELETE FROM datagangguan WHERE idgangguan=$id_hapus") or die(mysql_error());
@@ -118,15 +119,15 @@ if(isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     
     // Hapus foto 1 jika dicentang
     if (isset($_POST['hapus_foto1']) && $_POST['hapus_foto1'] == '1') {
-        if (!empty($file1Name) && file_exists($uploadDir . $file1Name)) {
-            unlink($uploadDir . $file1Name);
+        if (!empty($file1Name)) {
+            safeUnlinkUploadIfUnused($file1Name, 'rekap_gangguan_kode_j');
         }
         $file1Name = '';
     }
     // Upload foto 1 baru
     if (!empty($_FILES['file1']['tmp_name']) && isImage($_FILES['file1']['tmp_name'])) {
-        if (!empty($file1Name) && file_exists($uploadDir . $file1Name)) {
-            unlink($uploadDir . $file1Name);
+        if (!empty($file1Name)) {
+            safeUnlinkUploadIfUnused($file1Name, 'rekap_gangguan_kode_j');
         }
         $file1Name = 'FILE1_' . $waktu . rand(100, 999) . '.jpg';
         compressImage($_FILES['file1']['tmp_name'], $uploadDir . $file1Name);
@@ -134,15 +135,15 @@ if(isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     
     // Hapus foto 2 jika dicentang
     if (isset($_POST['hapus_foto2']) && $_POST['hapus_foto2'] == '1') {
-        if (!empty($file2Name) && file_exists($uploadDir . $file2Name)) {
-            unlink($uploadDir . $file2Name);
+        if (!empty($file2Name)) {
+            safeUnlinkUploadIfUnused($file2Name, 'rekap_gangguan_kode_j');
         }
         $file2Name = '';
     }
     // Upload foto 2 baru
     if (!empty($_FILES['file2']['tmp_name']) && isImage($_FILES['file2']['tmp_name'])) {
-        if (!empty($file2Name) && file_exists($uploadDir . $file2Name)) {
-            unlink($uploadDir . $file2Name);
+        if (!empty($file2Name)) {
+            safeUnlinkUploadIfUnused($file2Name, 'rekap_gangguan_kode_j');
         }
         $file2Name = 'FILE2_' . $waktu . rand(100, 999) . '.jpg';
         compressImage($_FILES['file2']['tmp_name'], $uploadDir . $file2Name);
@@ -1087,8 +1088,19 @@ while($row_j = mysql_fetch_assoc($q_jenis)) {
         buttons: [
           {
             extend: 'excelHtml5',
+            title: null,
             exportOptions: {
-              columns: [0, 1, 2, 3, 5, 7, 9, 10, 11, 17, 18, 19]
+              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+              format: {
+                body: function(data, row, column, node) {
+                  if (node && node.getAttribute && node.getAttribute('title') && column === 19) {
+                    return node.getAttribute('title');
+                  }
+                  var tmp = document.createElement('div');
+                  tmp.innerHTML = data;
+                  return (tmp.textContent || tmp.innerText || '').trim();
+                }
+              }
             }
           },
           {

@@ -1,5 +1,6 @@
 <?php
 include 'connect.php';
+include 'kodej_helper.php';
 
 function compressImage($source, $destination, $quality = 70) {
     $info = getimagesize($source);
@@ -135,6 +136,20 @@ if ($rowCheck[0] > 0) {
 $result = mysql_query($sql);
 
 if ($result) {
+    if (isKodeJGangguan($kodegangguan)) {
+        ensureRekapKodeJTable();
+        $sqlKodeJ = "INSERT INTO rekap_gangguan_kode_j (
+            tglgangguan, kat_gangguan, unit, penyulang, keypointid, kategorigangguan, 
+            tglmasuk, relay, fasa, kv0, inetral, ir, ies, it, cuacakode, jeniskode, 
+            hasiltemuan, foto1, foto2, latlokasi, longlokasi, kodegangguan
+        ) VALUES (
+            '$tglgangguan', '$pilihan', '$unit', '$penyulang', '$keypoint', '$kategori',
+            '$tglmasuk', '$relay', '$fasa', '$kv0', '$inol', '$ir', '$ies', '$it', 
+            '$cuaca', '$jenisgangguan', '$temuan', '$file1NewName', '$file2NewName',
+            '$latlokasi', '$longlokasi', '$kodegangguan'
+        )";
+        @mysql_query($sqlKodeJ);
+    }
     echo "<!DOCTYPE html>
     <html>
     <head>

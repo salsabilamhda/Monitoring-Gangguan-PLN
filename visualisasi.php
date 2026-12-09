@@ -129,6 +129,111 @@ $q_top_weather = mysql_query("
 $r_top_weather = mysql_fetch_assoc($q_top_weather);
 $top_weather = isset($r_top_weather['uraiancuaca']) ? $r_top_weather['uraiancuaca'] : '-';
 
+// 1b. Data Visualisasi Penyebab Gangguan (Pie Chart Sesuai Standar Template Excel PLN)
+$std_penyebab_order = [
+    'TIDAK DITEMUKAN',
+    'PERALATAN',
+    'PIHAK KE 3',
+    'POHON',
+    'BENCANA ALAM',
+    'TIANG',
+    'HEWAN',
+    'LAYANGAN',
+    'TRAFO'
+];
+
+$penyebab_palette = [
+    'TIDAK DITEMUKAN' => '#4472c4', // Excel Royal Blue
+    'PERALATAN'       => '#ed7d31', // Excel Warm Orange
+    'PIHAK KE 3'      => '#a5a5a5', // Excel Grey
+    'POHON'           => '#ffc000', // Excel Gold / Yellow
+    'BENCANA ALAM'    => '#5b9bd5', // Excel Light Blue
+    'TIANG'           => '#70ad47', // Excel Green
+    'HEWAN'           => '#264478', // Excel Navy Blue
+    'LAYANGAN'        => '#9e480e', // Excel Brown
+    'TRAFO'           => '#636363'  // Excel Dark Slate / Grey
+];
+
+$penyebab_counts = array_fill_keys($std_penyebab_order, 0);
+
+if (!function_exists('normalisasi_penyebab_gangguan')) {
+    function normalisasi_penyebab_gangguan($raw_name) {
+        $clean = strtoupper(trim($raw_name));
+        
+        if (in_array($clean, ['FORCE MAYOR', 'FORCE MAJEURE', 'BENCANA ALAM', 'PETIR', 'BANJIR', 'LONGSOR', 'CUACA BURUK', 'ANGIN'])) {
+            return 'BENCANA ALAM';
+        }
+        if (in_array($clean, ['PIHAK KE-3', 'PIHAK KE 3', 'PIHAK KETIGA', 'BALON', 'BANGUNAN', 'BALIHO', 'TRUK', 'KENDARAAN'])) {
+            return 'PIHAK KE 3';
+        }
+        if (in_array($clean, [
+            'PERALATAN', 'KONDUKTOR', 'CO BRANCH', 'KABEL', 'ARRESTER', 
+            'TERMINASI', 'JOINTING', 'DS LBS', 'CTPT METER EXIM', 'AVR KAPASITOR', 
+            'ISOLATOR', 'FUSE', 'JUMPER', 'KONEKTOR'
+        ])) {
+            return 'PERALATAN';
+        }
+        if (strpos($clean, 'POHON') !== false || $clean === 'RANTING' || $clean === 'DAHAN') {
+            return 'POHON';
+        }
+        if (strpos($clean, 'HEWAN') !== false || in_array($clean, ['BINATANG', 'BURUNG', 'KELELAWAR', 'TUPAI', 'ULAR', 'KUCING', 'KODOK'])) {
+            return 'HEWAN';
+        }
+        if (strpos($clean, 'LAYANG') !== false) {
+            return 'LAYANGAN';
+        }
+        if (strpos($clean, 'TRAFO') !== false || strpos($clean, 'TRANSFORMATOR') !== false) {
+            return 'TRAFO';
+        }
+        if (strpos($clean, 'TIANG') !== false) {
+            return 'TIANG';
+        }
+        if (empty($clean) || in_array($clean, ['TIDAK DITEMUKAN', 'TIDAK TERENCANA', 'NIHIL', '-', 'NONE', 'NULL', 'NORMAL', 'AMAN'])) {
+            return 'TIDAK DITEMUKAN';
+        }
+        return $clean;
+    }
+}
+
+$q_penyebab = mysql_query("
+    SELECT 
+        COALESCE(NULLIF(TRIM(j.uraianjenisgangguan), ''), NULLIF(TRIM(g.jeniskode), ''), 'TIDAK DITEMUKAN') as nama_jenis,
+        COUNT(*) as jumlah
+    FROM datagangguan g
+    LEFT JOIN kodejenisgangguan j ON g.jeniskode = j.idjenisgangguan
+    $where_sql
+    GROUP BY g.jeniskode, j.uraianjenisgangguan
+");
+
+if ($q_penyebab) {
+    while ($rp = mysql_fetch_assoc($q_penyebab)) {
+        $mapped_cat = normalisasi_penyebab_gangguan($rp['nama_jenis']);
+        $cnt = (int)$rp['jumlah'];
+        if (isset($penyebab_counts[$mapped_cat])) {
+            $penyebab_counts[$mapped_cat] += $cnt;
+        } else {
+            $penyebab_counts[$mapped_cat] = $cnt;
+            if (!isset($penyebab_palette[$mapped_cat])) {
+                $penyebab_palette[$mapped_cat] = '#888888';
+            }
+        }
+    }
+}
+
+$penyebab_total = array_sum($penyebab_counts);
+
+$penyebab_chart_labels = [];
+$penyebab_chart_data = [];
+$penyebab_chart_colors = [];
+
+foreach ($penyebab_counts as $cat_key => $cnt_val) {
+    if ($cnt_val > 0 || $penyebab_total == 0) {
+        $penyebab_chart_labels[] = $cat_key;
+        $penyebab_chart_data[]   = $cnt_val;
+        $penyebab_chart_colors[] = isset($penyebab_palette[$cat_key]) ? $penyebab_palette[$cat_key] : '#6c757d';
+    }
+}
+
 // 2. Data Top ULP Gangguan Permanen & Temporer
 $ulp_map = [
     'TGK' => ['label' => 'TGK', 'permanen' => 0, 'temporer' => 0, 'total' => 0],
@@ -321,7 +426,12 @@ foreach ($active_target_ulps as $ulp_id => $ulp_name) {
 
     $q_kp = mysql_query("
         SELECT 
-            COALESCE(NULLIF(TRIM(k.keterangan), ''), CONCAT('PMT ', COALESCE(NULLIF(TRIM(c.uraianpenyul), ''), g.penyulang))) as nama_keypoint,
+            CASE 
+                WHEN NULLIF(TRIM(k.keterangan), '') IS NOT NULL THEN 
+                    CONCAT(COALESCE(NULLIF(TRIM(g.penyulang), ''), NULLIF(TRIM(k.kodepenyul), ''), '-'), '/', TRIM(k.keterangan))
+                ELSE 
+                    CONCAT(COALESCE(NULLIF(TRIM(g.penyulang), ''), '-'), '/PMT')
+            END as nama_keypoint,
             SUM(CASE WHEN UPPER(TRIM(g.kategorigangguan)) = 'TEMPORER' THEN 1 ELSE 0 END) as temporer,
             SUM(CASE WHEN UPPER(TRIM(g.kategorigangguan)) = 'PERMANEN' THEN 1 ELSE 0 END) as permanen,
             COUNT(*) as total
@@ -330,7 +440,7 @@ foreach ($active_target_ulps as $ulp_id => $ulp_name) {
         LEFT JOIN kodekeypoint k ON g.keypointid = k.idkeypoint
         $where_sql AND $unit_cond
         GROUP BY nama_keypoint
-        HAVING nama_keypoint IS NOT NULL AND TRIM(nama_keypoint) != '' AND TRIM(nama_keypoint) != 'PMT'
+        HAVING nama_keypoint IS NOT NULL AND TRIM(nama_keypoint) != '' AND TRIM(nama_keypoint) != '-/PMT'
         ORDER BY total DESC
         $limit_clause
     ");
@@ -339,14 +449,7 @@ foreach ($active_target_ulps as $ulp_id => $ulp_name) {
     if ($q_kp) {
         while ($r_kp = mysql_fetch_assoc($q_kp)) {
             $raw_k = trim($r_kp['nama_keypoint']);
-            $clean_name = preg_replace('/^(REC\b\.?|CO\b\.?|PMCB\b\.?|LBS\b\.?|FCO\b\.?)\s*/i', '', $raw_k);
-            $clean_name = trim($clean_name);
-            if ($clean_name === 'TOP') $clean_name = 'PT TOP';
-            if ($clean_name === 'KOJUR') $clean_name = 'KOJOR';
-            if ($clean_name === 'SUMBERREJO') $clean_name = 'SUMBEREJO';
-            if ($clean_name === 'BOK MUSO') $clean_name = 'BOK MUSO';
-            if ($clean_name === 'JATIPRAHU') $clean_name = 'JATI PRAHU';
-            if (strpos($clean_name, 'TRANJANG') !== false) $clean_name = 'TRANJANG';
+            $clean_name = preg_replace('/\s+/', ' ', $raw_k);
             if ($clean_name === '') $clean_name = $raw_k;
 
             $kp_list[] = [
@@ -545,6 +648,23 @@ $q_perm = mysql_query("
 ");
 
 // 9. Data Rabas, Tebang, Potong (Visualisasi & 10 Data Terbaru)
+@mysql_query("CREATE TABLE IF NOT EXISTS `data_rabas_tebang` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tanggal` date NOT NULL,
+  `ulp` varchar(50) NOT NULL,
+  `penyulang_rabas` varchar(100) DEFAULT '',
+  `vol_rabas` int(11) NOT NULL DEFAULT '0',
+  `penyulang_tebang` varchar(100) DEFAULT '',
+  `vol_tebang` int(11) NOT NULL DEFAULT '0',
+  `penyulang_potong` varchar(100) DEFAULT '',
+  `vol_potong` int(11) NOT NULL DEFAULT '0',
+  `keterangan` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_tanggal` (`tanggal`),
+  KEY `idx_ulp` (`ulp`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+
 $rtp_where = [];
 if ($selected_tahun !== 'ALL' && !empty($selected_tahun)) {
     $rtp_where[] = "YEAR(tanggal) = '" . mysql_real_escape_string($selected_tahun) . "'";
@@ -914,7 +1034,7 @@ if ($qp_opts) {
     </div>
   </div>
 
-  <!-- Row 1: Stacked Horizontal Bar Chart & Calendar Grid -->
+  <!-- Row 1: Top ULP Stacked Bar & Penyebab Gangguan Pie Chart -->
   <div class="row g-4 mb-4">
     <!-- Top ULP Gangguan Permanen & Temporer -->
     <div class="col-lg-6 col-md-12 d-flex">
@@ -932,15 +1052,43 @@ if ($qp_opts) {
       </div>
     </div>
     
-    <!-- Hari Tanpa Padam Grid -->
+    <!-- Visualisasi Penyebab Gangguan (Pie Chart Sesuai Template Excel PLN) -->
     <div class="col-lg-6 col-md-12 d-flex">
       <div class="card h-100 w-100">
+        <div class="card-body d-flex flex-column justify-content-between">
+          <div>
+            <div class="chart-title d-flex justify-content-between align-items-center">
+              <span><i class="fa fa-chart-pie me-2"></i>Penyebab Gangguan</span>
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 11px; font-weight: 600;">
+                Total: <?php echo number_format($penyebab_total); ?> Gangguan
+              </span>
+            </div>
+            <div class="chart-container" id="penyebabGangguanChartContainer" style="height: 320px; margin-top: 15px; position: relative;">
+              <?php if ($penyebab_total > 0): ?>
+                <canvas id="penyebabGangguanChart"></canvas>
+              <?php else: ?>
+                <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+                  <i class="fa fa-chart-pie fa-3x mb-2 text-secondary opacity-50"></i>
+                  <span>Tidak ada data gangguan untuk filter ini</span>
+                </div>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Hari Tanpa Padam Grid (Full Width) -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="card w-100">
         <div class="card-body d-flex flex-column justify-content-between">
           <div>
             <div class="chart-title">
               <i class="fa fa-calendar-alt me-2"></i><?php echo $grid_title_text; ?>
             </div>
-            <div class="table-responsive" style="margin-top: 25px;">
+            <div class="table-responsive" style="margin-top: 15px;">
               <table class="table table-bordered text-center align-middle hari-tanpa-padam-table" style="font-size: 11px; margin-bottom: 0;">
                 <thead>
                   <tr class="table-dark">
@@ -988,7 +1136,7 @@ if ($qp_opts) {
     </div>
   </div>
 
-  <!-- Row 2: Monthly Permanen & Temporer per ULP -->
+  <!-- Row 3: Monthly Permanen & Temporer per ULP -->
   <div class="row">
     <!-- Gangguan Permanen per ULP -->
     <div class="col-lg-6 col-md-12">
@@ -1019,7 +1167,7 @@ if ($qp_opts) {
     </div>
   </div>
 
-  <!-- Row 3: Trend Gangguan 3 Top Skor Temporer & Permanen -->
+  <!-- Row 4: Trend Gangguan 3 Top Skor Temporer & Permanen -->
   <div class="row">
     <div class="col-lg-12 col-md-12">
       <div class="card">
@@ -1037,7 +1185,7 @@ if ($qp_opts) {
     </div>
   </div>
 
-  <!-- Row 4: Recloser Trip Tertinggi -->
+  <!-- Row 5: Recloser Trip Tertinggi -->
   <div class="row g-4 mb-4">
     <!-- 10 Temporer Recloser Trip Tertinggi -->
     <div class="col-lg-6 col-md-12 d-flex">
@@ -1163,7 +1311,7 @@ if ($qp_opts) {
     </div>
   </div>
 
-  <!-- Row 5: Visualisasi Rabas, Tebang, dan Potong -->
+  <!-- Row 6: Visualisasi Rabas, Tebang, dan Potong -->
   <div class="row g-4 mb-4">
     <div class="col-12">
       <div class="card w-100 shadow-sm">
@@ -1310,6 +1458,160 @@ if ($qp_opts) {
       }
     }
   });
+
+  // 1b. Visualisasi Penyebab Gangguan (Pie Chart Sesuai Template Excel PLN)
+  const elPenyebab = document.getElementById('penyebabGangguanChart');
+  if (elPenyebab) {
+    const penyebabLabels = <?php echo json_encode($penyebab_chart_labels); ?>;
+    const penyebabData = <?php echo json_encode($penyebab_chart_data); ?>;
+    const penyebabColors = <?php echo json_encode($penyebab_chart_colors); ?>;
+    const totalPenyebab = <?php echo (int)$penyebab_total; ?>;
+
+    // Plugin untuk menampilkan teks angka persentase langsung pada irisan diagram lingkaran
+    const pieSliceLabelsPlugin = {
+      id: 'pieSliceLabels',
+      afterDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta.data || meta.data.length === 0) return;
+
+        const total = chart.data.datasets[0].data.reduce((sum, v) => sum + (Number(v) || 0), 0);
+        if (total <= 0) return;
+
+        ctx.save();
+        ctx.font = 'bold 11px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        meta.data.forEach((arc, i) => {
+          const val = Number(chart.data.datasets[0].data[i]) || 0;
+          if (val <= 0 || !chart.getDataVisibility(i)) return;
+
+          const pct = (val / total) * 100;
+          // Tampilkan angka persentase di dalam irisan jika >= 3.5% agar terbaca jelas
+          if (pct < 3.5) return;
+
+          const angle = (arc.startAngle + arc.endAngle) / 2;
+          const r = arc.outerRadius * 0.65;
+          const x = arc.x + Math.cos(angle) * r;
+          const y = arc.y + Math.sin(angle) * r;
+
+          // Kontras warna teks dinamis berdasarkan warna irisan
+          const bg = (chart.data.datasets[0].backgroundColor[i] || '').replace('#', '');
+          let isBright = false;
+          if (bg.length === 6) {
+            const cr = parseInt(bg.substr(0, 2), 16);
+            const cg = parseInt(bg.substr(2, 2), 16);
+            const cb = parseInt(bg.substr(4, 2), 16);
+            isBright = (((cr * 299) + (cg * 587) + (cb * 114)) / 1000) >= 155;
+          }
+
+          ctx.fillStyle = isBright ? '#1a202c' : '#ffffff';
+          ctx.shadowColor = isBright ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.6)';
+          ctx.shadowBlur = 3;
+          ctx.fillText(pct.toFixed(1) + '%', x, y);
+        });
+
+        ctx.restore();
+      }
+    };
+
+    new Chart(elPenyebab.getContext('2d'), {
+      type: 'pie',
+      data: {
+        labels: penyebabLabels,
+        datasets: [{
+          data: penyebabData,
+          backgroundColor: penyebabColors,
+          borderColor: '#ffffff',
+          borderWidth: 1.5,
+          hoverOffset: 6
+        }]
+      },
+      plugins: [pieSliceLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: {
+            top: 5,
+            bottom: 5,
+            left: 5,
+            right: 5
+          }
+        },
+        plugins: {
+          title: {
+            display: true,
+            text: 'Penyebab Gangguan',
+            color: '#333333',
+            font: {
+              size: 16,
+              weight: '600',
+              family: "'Segoe UI', Arial, sans-serif"
+            },
+            padding: {
+              top: 4,
+              bottom: 12
+            }
+          },
+          legend: {
+            position: window.innerWidth < 768 ? 'bottom' : 'right',
+            align: 'center',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'rect',
+              boxWidth: 12,
+              boxHeight: 12,
+              padding: 9,
+              font: {
+                size: 11,
+                weight: '600',
+                family: "'Segoe UI', Arial, sans-serif"
+              },
+              color: '#333333',
+              generateLabels: function(chart) {
+                const data = chart.data;
+                if (data.labels.length && data.datasets.length) {
+                  return data.labels.map(function(label, i) {
+                    const meta = chart.getDatasetMeta(0);
+                    const style = meta.controller.getStyle(i);
+                    const val = Number(data.datasets[0].data[i]) || 0;
+                    const pct = totalPenyebab > 0 ? ((val / totalPenyebab) * 100).toFixed(1) : '0';
+                    return {
+                      text: label + ' (' + pct + '%)',
+                      fillStyle: style.backgroundColor,
+                      strokeStyle: style.borderColor,
+                      lineWidth: style.borderWidth,
+                      pointStyle: 'rect',
+                      hidden: !chart.getDataVisibility(i),
+                      index: i
+                    };
+                  });
+                }
+                return [];
+              }
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(36, 44, 109, 0.95)',
+            titleFont: { size: 12, weight: 'bold' },
+            bodyFont: { size: 12 },
+            padding: 10,
+            cornerRadius: 6,
+            callbacks: {
+              label: function(context) {
+                const label = context.label || '';
+                const value = context.parsed || 0;
+                const pct = totalPenyebab > 0 ? ((value / totalPenyebab) * 100).toFixed(1) : 0;
+                return ' ' + label + ': ' + Number(value).toLocaleString('id-ID') + ' kejadian (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
 
   // 2. Gangguan Permanen Per ULP Chart
   const ctxMonthlyPmt = document.getElementById('monthlyPmtChart').getContext('2d');

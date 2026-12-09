@@ -22,5 +22,17 @@
         "desc": "Manajemen Data Tenaga Kerja & Personil Mitra\/Outsourcing UP3 dan Unit Layanan",
         "image": "assets\/images\/apps\/simantap.svg",
         "pinned": false
+    },
+    {
+        "id": "sigap",
+        "title": "SIGAP",
+        "badge": "",
+        "badge_color": "",
+        "url": "https:\/\/jaringanponorogo.com\/sigap\/inspeksi\/index.php",
+        "target": "_blank",
+        "category": "jaringan",
+        "desc": "Sistem Informasi Gelar Alat & Perlengkapan (Form Gelar Alat & Inspeksi)",
+        "image": "assets\/images\/apps\/sigap.svg",
+        "pinned": false
     }
 ]

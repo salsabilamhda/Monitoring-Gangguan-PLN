@@ -184,6 +184,24 @@
                             <li>
                                 <a href="rabastebang.php" target="frame2367" class="waves-effect"><i class="mdi mdi-content-cut"></i><span>Rabas Tebang Potong</span></a>
                             </li>
+
+                            <li class="menu-title">Kinerja</li>
+                            <li class="has_sub">
+                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-database-plus"></i><span> Insert</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
+                                <ul class="list-unstyled">
+                                    <li><a href="javascript:void(0);" class="waves-effect">Insert FCO</a></li>
+                                    <li><a href="javascript:void(0);" class="waves-effect">Insert Monitoring All</a></li>
+                                </ul>
+                            </li>
+                            <li class="has_sub">
+                                <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-chart-bar"></i><span> Rekap</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
+                                <ul class="list-unstyled">
+                                    <li><a href="javascript:void(0);" class="waves-effect">Rekap FCO</a></li>
+                                    <li><a href="javascript:void(0);" class="waves-effect">Rekap Monitoring All</a></li>
+                                    <li><a href="javascript:void(0);" class="waves-effect">Rekap Gangguan Kode J</a></li>
+                                    <li><a href="javascript:void(0);" class="waves-effect">Rekap Gangguan TM</a></li>
+                                </ul>
+                            </li>
                           <!--  <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-bullseye"></i> <span> UI Elements </span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span></a>
                                 <ul class="list-unstyled">

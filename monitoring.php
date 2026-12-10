@@ -189,8 +189,8 @@
                             <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-database-plus"></i><span> Insert</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
                                 <ul class="list-unstyled">
-                                    <li><a href="javascript:void(0);" class="waves-effect">Insert FCO</a></li>
-                                    <li><a href="javascript:void(0);" class="waves-effect">Insert Monitoring All</a></li>
+                                    <li><a href="insertfco.php" target="frame2367" class="waves-effect">Insert FCO</a></li>
+                                    <li><a href="insertmonitoringall.php" target="frame2367" class="waves-effect">Insert Monitoring All</a></li>
                                 </ul>
                             </li>
                             <li class="has_sub">

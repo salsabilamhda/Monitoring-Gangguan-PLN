@@ -90,6 +90,22 @@
                         <input type="file" id="excelFile" class="form-control-file" accept=".xlsx, .xls">
                     </div>
 
+                    <div class="form-group p-3 rounded" style="background-color: #f8fafc; border: 1px solid #cbd5e1;">
+                        <label class="font-weight-bold d-block mb-2" style="color: #242c6d;">Jika Kode Gangguan / Data Sudah Ada di Database:</label>
+                        <div class="custom-control custom-radio mb-2">
+                            <input type="radio" id="dupModeSkip" name="duplicateMode" value="skip" class="custom-control-input" checked>
+                            <label class="custom-control-label" for="dupModeSkip">
+                                <strong>Lewati / Jangan Timpa (Skip Duplikat)</strong> — <small class="text-muted">Hanya memasukkan data baru; data lama yang sudah pernah diedit di Rekap Harian / Rekap Kode J tetap aman.</small>
+                            </label>
+                        </div>
+                        <div class="custom-control custom-radio">
+                            <input type="radio" id="dupModeReplace" name="duplicateMode" value="replace" class="custom-control-input">
+                            <label class="custom-control-label" for="dupModeReplace">
+                                <strong>Replace / Timpa Data Lama</strong> — <small class="text-muted">Perbarui data yang Kode Gangguannya sama di Rekap Harian &amp; Rekap Gangguan Kode J mengikuti isi Excel ini.</small>
+                            </label>
+                        </div>
+                    </div>
+
                     <div id="excelPreviewContainer" style="display: none;">
                         <h6 class="my-3"><b>Pratinjau Data (Maks. 50 Baris pertama):</b></h6>
                         <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
@@ -430,8 +446,19 @@ $('#date-format2').bootstrapMaterialDatePicker({
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
                     
-                    // Get JSON format
-                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "", raw: false });
+                    // Auto-detect header row (supports both Template Excel and DataTables Exported Excel with title row)
+                    const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: false });
+                    let headerRowIndex = 0;
+                    for (let r = 0; r < Math.min(10, rawRows.length); r++) {
+                        const rowCells = (rawRows[r] || []).map(c => String(c).trim().toUpperCase());
+                        if (rowCells.includes('KODE GANGGUAN') || (rowCells.includes('PENYULANG') && rowCells.includes('TANGGAL GANGGUAN'))) {
+                            headerRowIndex = r;
+                            break;
+                        }
+                    }
+
+                    // Get JSON format starting from detected header row
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "", raw: false, range: headerRowIndex });
                     if (jsonData.length === 0) {
                         Swal.fire({
                             icon: 'warning',
@@ -516,12 +543,18 @@ $('#date-format2').bootstrapMaterialDatePicker({
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memproses...';
             
+            const duplicateModeEl = document.querySelector('input[name="duplicateMode"]:checked');
+            const duplicateMode = duplicateModeEl ? duplicateModeEl.value : 'skip';
+
             fetch('proses_import_excel.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(importedData)
+                body: JSON.stringify({
+                    duplicate_mode: duplicateMode,
+                    rows: importedData
+                })
             })
             .then(response => response.json())
             .then(res => {
@@ -534,17 +567,20 @@ $('#date-format2').bootstrapMaterialDatePicker({
                         msg += `Berhasil mengimpor <strong>${res.inserted}</strong> data baru.`;
                     }
                     if (res.updated > 0) {
-                        msg += (msg ? '<br>' : '') + `Berhasil memperbarui / menimpa <strong>${res.updated}</strong> data duplikat dengan data terbaru.`;
+                        msg += (msg ? '<br>' : '') + `Kode Gangguan sudah ada: <strong>${res.updated}</strong> data berhasil di-replace / diperbarui dengan data terbaru.`;
+                    }
+                    if (res.duplicate_skipped && res.duplicate_skipped > 0) {
+                        msg += (msg ? '<br>' : '') + `Kode Gangguan sudah ada: <strong>${res.duplicate_skipped}</strong> data dilewati (tidak di-replace agar data/editan lama tetap aman).`;
                     }
                     if (res.skipped && res.skipped > 0) {
-                        msg += (msg ? '<br>' : '') + `<span class="text-muted">${res.skipped} data dilewati.</span>`;
+                        msg += (msg ? '<br>' : '') + `<span class="text-muted">${res.skipped} baris kosong/nihil dilewati.</span>`;
                     }
                     if (res.errors && res.errors.length > 0) {
                         msg += `<br><br><strong>Catatan Tambahan:</strong><br>` + res.errors.join('<br>');
                     }
                     Swal.fire({
                         icon: res.errors && res.errors.length > 0 ? 'warning' : 'success',
-                        title: (res.inserted > 0 || res.updated > 0) ? 'Sukses' : 'Data Selesai Diproses',
+                        title: (res.inserted > 0 || res.updated > 0 || res.duplicate_skipped > 0) ? 'Sukses' : 'Data Selesai Diproses',
                         html: msg,
                         confirmButtonColor: '#242c6d'
                     }).then(() => {

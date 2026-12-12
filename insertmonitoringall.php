@@ -64,38 +64,6 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
     $stat_termarking = (int)$rs['total_termarking'];
 }
 
-// Filter
-$filter_media = isset($_GET['filter_media']) ? trim($_GET['filter_media']) : '';
-$filter_status = isset($_GET['filter_status']) ? trim($_GET['filter_status']) : '';
-$search_q = isset($_GET['q']) ? trim($_GET['q']) : '';
-
-$conditions = [];
-if ($filter_media !== '' && $filter_media !== 'ALL') {
-    $conditions[] = "sumber_media = '" . mysql_real_escape_string($filter_media) . "'";
-}
-if ($filter_status !== '' && $filter_status !== 'ALL') {
-    $conditions[] = "status = '" . mysql_real_escape_string($filter_status) . "'";
-}
-if ($search_q !== '') {
-    $sq = mysql_real_escape_string($search_q);
-    $conditions[] = "(no_lapor LIKE '%$sq%' OR nama LIKE '%$sq%' OR posko LIKE '%$sq%' OR alamat_pelapor LIKE '%$sq%' OR deskripsi LIKE '%$sq%' OR penyebab LIKE '%$sq%')";
-}
-
-$where_clause = count($conditions) > 0 ? ('WHERE ' . implode(' AND ', $conditions)) : '';
-$data_query = @mysql_query("SELECT * FROM data_monitoring_all $where_clause ORDER BY tanggal_lapor DESC, id DESC");
-$rows = [];
-if ($data_query) {
-    while ($r = mysql_fetch_assoc($data_query)) {
-        $rows[] = $r;
-    }
-}
-
-function fmt_excel_dt($dt) {
-    if (empty($dt)) return '-';
-    $ts = strtotime($dt);
-    return $ts ? date('d/m/Y H:i:s', $ts) : $dt;
-}
-
 /**
  * Render field input Monitoring All untuk form tambah atau modal edit.
  */
@@ -317,9 +285,9 @@ function render_monitoring_all_fields($prefix) {
       <span class="text-secondary small fw-semibold">Input manual laporan gangguan Monitoring All sesuai format sheet Monitoring All - Gangguan</span>
     </div>
     <div class="d-flex gap-2">
-      <button type="button" class="btn btn-success btn-sm shadow-sm" onclick="exportMonitoringAllExcel()">
-        <i class="fa fa-file-excel me-1"></i> Export Excel
-      </button>
+      <a href="rekap_monitoring_all.php" class="btn btn-primary btn-sm shadow-sm">
+        <i class="fa fa-list-alt me-1"></i> Lihat Daftar Rekap Monitoring All
+      </a>
     </div>
   </div>
 
@@ -395,157 +363,10 @@ function render_monitoring_all_fields($prefix) {
       </form>
     </div>
   </div>
-
-  <!-- Tabel Data -->
-  <div class="card shadow-sm">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <h6 class="mb-0 fw-bold text-primary"><i class="fa fa-table me-2"></i>Daftar Data Monitoring All - Gangguan</h6>
-      <form method="GET" class="d-flex align-items-center flex-wrap gap-2">
-        <select name="filter_media" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-          <option value="ALL">Semua Sumber Media</option>
-          <?php foreach ($sumber_list as $s): ?>
-            <option value="<?php echo htmlspecialchars($s); ?>" <?php echo $filter_media === $s ? 'selected' : ''; ?>>
-              <?php echo htmlspecialchars($s); ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <select name="filter_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-          <option value="ALL">Semua Status</option>
-          <?php foreach ($status_list as $st): ?>
-            <option value="<?php echo htmlspecialchars($st); ?>" <?php echo $filter_status === $st ? 'selected' : ''; ?>>
-              <?php echo htmlspecialchars($st); ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <div class="input-group input-group-sm" style="width: 240px;">
-          <input type="text" name="q" class="form-control" placeholder="Cari No. Lapor / Nama / Posko..." value="<?php echo htmlspecialchars($search_q); ?>">
-          <button class="btn btn-outline-primary" type="submit"><i class="fa fa-search"></i></button>
-        </div>
-      </form>
-    </div>
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table id="tabelMonitoringAll" class="table table-bordered table-striped table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>No. Lapor</th>
-              <th>Prioritas</th>
-              <th>Sumber Media</th>
-              <th>Tipe Laporan</th>
-              <th>Klasifikasi</th>
-              <th>Nama</th>
-              <th>Status</th>
-              <th>Alamat Pelapor</th>
-              <th>Lokasi</th>
-              <th>Posko</th>
-              <th>No. Telepon</th>
-              <th>Deskripsi</th>
-              <th>Penyebab</th>
-              <th>Tanggal Lapor</th>
-              <th>Tanggal Padam</th>
-              <th>Tanggal Nyala</th>
-              <th>Jml Plgn Termarking</th>
-              <th>Lapor</th>
-              <th>Keterangan</th>
-              <th>Durasi</th>
-              <th>Jarak (M)</th>
-              <th>Waktu Konfirmasi</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if (count($rows) > 0): ?>
-              <?php $no = 1; foreach ($rows as $row): ?>
-                <tr>
-                  <td class="text-center"><?php echo $no++; ?></td>
-                  <td class="text-nowrap fw-semibold"><?php echo htmlspecialchars($row['no_lapor']); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['prioritas'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['sumber_media'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['tipe_laporan'] ?: '-'); ?></td>
-                  <td><?php echo htmlspecialchars($row['klasifikasi'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['nama'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['status'] ?: '-'); ?></td>
-                  <td class="cell-truncate"><?php echo htmlspecialchars($row['alamat_pelapor'] ?: '-'); ?></td>
-                  <td class="cell-truncate"><?php echo htmlspecialchars($row['lokasi'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['posko'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['no_telepon'] ?: '-'); ?></td>
-                  <td class="cell-truncate"><?php echo htmlspecialchars($row['deskripsi'] ?: '-'); ?></td>
-                  <td class="text-nowrap"><?php echo htmlspecialchars($row['penyebab'] ?: '-'); ?></td>
-                  <td class="text-center text-nowrap"><?php echo fmt_excel_dt($row['tanggal_lapor']); ?></td>
-                  <td class="text-center text-nowrap"><?php echo fmt_excel_dt($row['tanggal_padam']); ?></td>
-                  <td class="text-center text-nowrap"><?php echo fmt_excel_dt($row['tanggal_nyala']); ?></td>
-                  <td class="text-end"><?php echo ($row['jml_plgn_termarking'] !== null) ? number_format((int)$row['jml_plgn_termarking']) : '-'; ?></td>
-                  <td class="text-center"><?php echo htmlspecialchars($row['lapor'] ?: '-'); ?></td>
-                  <td class="cell-truncate"><?php echo htmlspecialchars($row['keterangan'] ?: '-'); ?></td>
-                  <td class="text-center text-nowrap fw-semibold"><?php echo htmlspecialchars($row['durasi'] ?: '-'); ?></td>
-                  <td class="text-end text-nowrap"><?php echo htmlspecialchars($row['jarak_m'] ?: '-'); ?></td>
-                  <td class="text-center text-nowrap"><?php echo fmt_excel_dt($row['waktu_konfirmasi']); ?></td>
-                  <td class="text-center text-nowrap">
-                    <div class="btn-group btn-group-sm">
-                      <button type="button" class="btn btn-outline-primary btn-sm" onclick="editMa(<?php echo (int)$row['id']; ?>)" title="Edit">
-                        <i class="fa fa-edit"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteMa(<?php echo (int)$row['id']; ?>)" title="Hapus">
-                        <i class="fa fa-trash"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            <?php else: ?>
-              <tr>
-                <td colspan="24" class="text-center text-muted py-4">Belum ada data Monitoring All yang diinput.</td>
-              </tr>
-            <?php endif; ?>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Form Hapus Tersembunyi (POST) -->
-<form id="formDeleteMa" action="proses_monitoring_all.php" method="POST" style="display:none;">
-  <input type="hidden" name="action" value="delete">
-  <input type="hidden" name="redirect" value="insertmonitoringall.php">
-  <input type="hidden" name="id" id="delete_id">
-</form>
-
-<!-- Modal Edit -->
-<div class="modal fade" id="modalEditMa" tabindex="-1" aria-labelledby="modalEditMaLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <form action="proses_monitoring_all.php" method="POST">
-        <input type="hidden" name="action" value="edit">
-        <input type="hidden" name="redirect" value="insertmonitoringall.php">
-        <input type="hidden" name="id" id="edit_id">
-
-        <div class="modal-header bg-primary text-white">
-          <h5 class="modal-title fs-6" id="modalEditMaLabel"><i class="fa fa-edit me-2"></i>Edit Data Monitoring All - Gangguan</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <?php render_monitoring_all_fields('edit'); ?>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Simpan Perubahan</button>
-        </div>
-      </form>
-    </div>
-  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  const modalEditMa = new bootstrap.Modal(document.getElementById('modalEditMa'));
-
-  function toDatetimeLocalValue(mysqlDt) {
-    if (!mysqlDt) return '';
-    return mysqlDt.replace(' ', 'T').slice(0, 19);
-  }
-
   function formatDurationDaysHMS(ms) {
     if (ms < 0) return '';
     const totalSec = Math.floor(ms / 1000);
@@ -581,94 +402,6 @@ function render_monitoring_all_fields($prefix) {
   }
 
   bindAutoDuration('add');
-  bindAutoDuration('edit');
-
-  function editMa(id) {
-    fetch('proses_monitoring_all.php?action=get&id=' + id)
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && res.data) {
-          const d = res.data;
-          document.getElementById('edit_id').value = d.id;
-          document.getElementById('edit_no_lapor').value = d.no_lapor || '';
-          document.getElementById('edit_prioritas').value = d.prioritas || '';
-          document.getElementById('edit_sumber_media').value = d.sumber_media || '';
-          document.getElementById('edit_tipe_laporan').value = d.tipe_laporan || '';
-          document.getElementById('edit_klasifikasi').value = d.klasifikasi || '';
-          document.getElementById('edit_nama').value = d.nama || '';
-          document.getElementById('edit_status').value = d.status || '';
-          document.getElementById('edit_alamat_pelapor').value = d.alamat_pelapor || '';
-          document.getElementById('edit_lokasi').value = d.lokasi || '';
-          document.getElementById('edit_posko').value = d.posko || '';
-          document.getElementById('edit_no_telepon').value = d.no_telepon || '';
-          document.getElementById('edit_deskripsi').value = d.deskripsi || '';
-          document.getElementById('edit_penyebab').value = d.penyebab || '';
-          document.getElementById('edit_tanggal_lapor').value = toDatetimeLocalValue(d.tanggal_lapor);
-          document.getElementById('edit_tanggal_padam').value = toDatetimeLocalValue(d.tanggal_padam);
-          document.getElementById('edit_tanggal_nyala').value = toDatetimeLocalValue(d.tanggal_nyala);
-          document.getElementById('edit_jml_plgn_termarking').value = (d.jml_plgn_termarking !== null && d.jml_plgn_termarking !== undefined) ? d.jml_plgn_termarking : '';
-          document.getElementById('edit_lapor').value = d.lapor || '';
-          document.getElementById('edit_keterangan').value = d.keterangan || '';
-          document.getElementById('edit_durasi').value = d.durasi || '';
-          document.getElementById('edit_jarak_m').value = d.jarak_m || '';
-          document.getElementById('edit_waktu_konfirmasi').value = toDatetimeLocalValue(d.waktu_konfirmasi);
-          modalEditMa.show();
-        } else {
-          Swal.fire('Error', res.message || 'Gagal mengambil data', 'error');
-        }
-      })
-      .catch(() => {
-        Swal.fire('Error', 'Terjadi kesalahan saat memuat data', 'error');
-      });
-  }
-
-  function deleteMa(id) {
-    Swal.fire({
-      title: 'Hapus data laporan ini?',
-      text: 'Data yang dihapus tidak dapat dikembalikan!',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#dc3545',
-      cancelButtonColor: '#6c757d',
-      confirmButtonText: 'Ya, Hapus!',
-      cancelButtonText: 'Batal'
-    }).then((result) => {
-      if (result.isConfirmed) {
-        document.getElementById('delete_id').value = id;
-        document.getElementById('formDeleteMa').submit();
-      }
-    });
-  }
-
-  function exportMonitoringAllExcel() {
-    if (typeof XLSX === 'undefined') {
-      Swal.fire('Error', 'Library Excel tidak tersedia.', 'error');
-      return;
-    }
-    const headers = [
-      'No', 'No. Lapor', 'Prioritas', 'Sumber Media', 'Tipe Laporan', 'Klasifikasi',
-      'Nama', 'Status', 'Alamat Pelapor', 'Lokasi', 'Posko', 'No. Telepon',
-      'Deskripsi', 'Penyebab', 'Tanggal Lapor', 'Tanggal Padam', 'Tanggal Nyala',
-      'Jml Plgn Termarking', 'Lapor', 'Keterangan', 'Durasi', 'Jarak (M)', 'Waktu Konfirmasi'
-    ];
-    const table = document.getElementById('tabelMonitoringAll');
-    const data = [headers];
-    table.querySelectorAll('tbody tr').forEach(tr => {
-      const cells = tr.querySelectorAll('td');
-      if (cells.length >= 24) {
-        const rowVals = [];
-        for (let i = 0; i < 23; i++) {
-          const txt = cells[i].innerText.trim();
-          rowVals.push(txt === '-' ? '' : txt);
-        }
-        data.push(rowVals);
-      }
-    });
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Monitoring All - Gangguan');
-    XLSX.writeFile(wb, 'Monitoring_All_Gangguan.xlsx');
-  }
 </script>
 </body>
 </html>

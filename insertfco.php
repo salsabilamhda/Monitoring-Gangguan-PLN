@@ -30,7 +30,7 @@ if ($qu_ulp) {
     }
 }
 
-// Daftar penyulang resmi dari master kodepenyulang (47 penyulang)
+// Daftar penyulang resmi dari master kodepenyulang
 $penyulang_list = [];
 $qp = @mysql_query("SELECT DISTINCT UPPER(TRIM(uraianpenyul)) AS p_val FROM kodepenyulang WHERE uraianpenyul != '' ORDER BY p_val ASC");
 if ($qp) {
@@ -40,100 +40,71 @@ if ($qp) {
 }
 sort($penyulang_list);
 
-// Daftar keterangan standar Excel
+// Daftar keterangan & switching standar
 $ket_list = ['MATCH', 'TIDAK MATCH'];
 $switching_list = ['CO Trafo', 'CO Jaringan'];
-
-// Statistik ringkasan
-$stat_total = 0;
-$stat_ada_kode = 0;
-$stat_belum_kode = 0;
-$stat_pelanggan = 0;
-$qs = @mysql_query("SELECT
-    COUNT(*) AS total_rows,
-    SUM(CASE WHEN UPPER(COALESCE(status_kode_j, '')) LIKE '%BELUM%' OR COALESCE(kode_j_apkt, '') = '' THEN 0 ELSE 1 END) AS ada_kode,
-    SUM(CASE WHEN UPPER(COALESCE(status_kode_j, '')) LIKE '%BELUM%' OR COALESCE(kode_j_apkt, '') = '' THEN 1 ELSE 0 END) AS belum_kode,
-    COALESCE(SUM(jumlah_pelanggan), 0) AS total_pelanggan
-    FROM data_fco");
-if ($qs && $rs = mysql_fetch_assoc($qs)) {
-    $stat_total = (int)$rs['total_rows'];
-    $stat_ada_kode = (int)$rs['ada_kode'];
-    $stat_belum_kode = (int)$rs['belum_kode'];
-    $stat_pelanggan = (int)$rs['total_pelanggan'];
-}
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
   <title>Insert FCO - Input Manual</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
-  <script src="assets/js/sweetalert2.all.min.js"></script>
-  <script src="assets/js/xlsx.full.min.js"></script>
-
+  <link rel="shortcut icon" href="assets/images/favicon.ico">
+  <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css">
+  <link href="assets/css/icons.css" rel="stylesheet" type="text/css">
+  <link href="assets/css/style.css" rel="stylesheet" type="text/css">
   <style>
     body {
-      font-family: "Segoe UI", Arial, sans-serif;
-      background-color: #f4f6f9;
-      color: #333;
-      padding: 15px !important;
-      margin: 0 !important;
-    }
-    #content-wrapper {
-      padding-bottom: 80px !important;
-    }
-    .page-title {
-      font-weight: 700;
-      color: #242c6d;
-      margin-bottom: 4px;
+      padding: 10px 15px 80px 15px !important;
+      background-color: #f4f6f9 !important;
+      overflow-y: auto !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
     }
     .card {
-      border: none;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      background-color: #ffffff;
-      margin-bottom: 20px;
+      border: none;
+      max-width: 100%;
     }
-    .stat-card {
-      border-left: 4px solid #242c6d;
-      transition: transform 0.2s ease;
-    }
-    .stat-card:hover {
-      transform: translateY(-2px);
-    }
-    .stat-total { border-left-color: #242c6d; }
-    .stat-ada { border-left-color: #10b981; }
-    .stat-belum { border-left-color: #f59e0b; }
-    .stat-pelanggan { border-left-color: #3b82f6; }
-    .form-label-fco {
-      font-size: 11px;
-      font-weight: 700;
-      color: #475569;
-      letter-spacing: 0.2px;
-      margin-bottom: 4px;
-      text-transform: uppercase;
-    }
-    .req-hint {
-      font-size: 10.5px;
+    .sub-title {
+      font-size: 13.5px;
       font-weight: 600;
-      color: #dc2626;
-      text-transform: none;
+      color: #444d58;
+      margin-bottom: 8px;
+    }
+    .form-control {
+      border-color: #e2e8f0;
+      border-radius: 5px;
+      font-size: 13.5px;
+      height: calc(2.35rem + 2px);
+    }
+    .form-control:focus {
+      border-color: #242c6d;
+      box-shadow: 0 0 0 0.15rem rgba(36, 44, 109, 0.12);
+    }
+    #importExcelFcoModal {
+      bottom: 70px !important;
+    }
+    #importExcelFcoModal .modal-content {
+      max-height: calc(100vh - 200px);
+      display: flex;
+      flex-direction: column;
+    }
+    #importExcelFcoModal .modal-body {
+      overflow-y: auto;
+      flex: 1 1 auto;
     }
   </style>
+  <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
-<body>
+<body class="fixed-left">
 
 <datalist id="listUp3">
   <?php foreach ($up3_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
-</datalist>
-<datalist id="listUlp">
-  <?php foreach ($ulp_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
-</datalist>
-<datalist id="listPenyulang">
-  <?php foreach ($penyulang_list as $p): ?><option value="<?php echo htmlspecialchars($p); ?>"></option><?php endforeach; ?>
 </datalist>
 <datalist id="listStatusKodeJ">
   <option value="BELUM ADA KODE J"></option>
@@ -143,108 +114,70 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
 </datalist>
 
 <div id="content-wrapper">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div>
-      <h4 class="page-title">Insert FCO (Input Manual)</h4>
-      <span class="text-secondary small fw-semibold">Format input sama persis dengan sheet Excel <b>jurnal FCO</b></span>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-      <button type="button" class="btn btn-success btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#importExcelFcoModal">
-        <i class="fa fa-file-excel me-1"></i> Import Excel
-      </button>
-      <a href="rekap_fco.php" class="btn btn-primary btn-sm shadow-sm">
-        <i class="fa fa-list-alt me-1"></i> Lihat Daftar Rekap FCO
+  <div class="d-flex justify-content-between align-items-center mb-3 mt-2 flex-wrap">
+    <h4 class="page-title mb-0">Insert FCO</h4>
+    <div class="d-flex align-items-center">
+      <a href="rekap_fco.php" class="btn btn-outline-primary mr-2">
+        <i class="mdi mdi-format-list-bulleted mr-1"></i> Lihat Rekap FCO
       </a>
+      <button type="button" class="btn btn-success" data-toggle="modal" data-target="#importExcelFcoModal">
+        <i class="mdi mdi-file-excel mr-1"></i> Import Excel
+      </button>
     </div>
   </div>
 
   <?php if (!empty($error)): ?>
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <i class="fa fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($error); ?>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <?php echo htmlspecialchars($error); ?>
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
     </div>
   <?php endif; ?>
 
   <?php if (!empty($success)): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-      <i class="fa fa-check-circle me-2"></i><?php echo htmlspecialchars($success); ?>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <?php echo htmlspecialchars($success); ?>
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
     </div>
   <?php endif; ?>
 
-  <!-- Ringkasan -->
-  <div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-total h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">TOTAL DATA FCO</span>
-          <h3 class="fw-bold text-primary mb-0 mt-1"><?php echo number_format($stat_total); ?> <small class="fs-6 fw-normal text-muted">entri</small></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-ada h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">SUDAH KODE J APKT</span>
-          <h3 class="fw-bold text-success mb-0 mt-1"><?php echo number_format($stat_ada_kode); ?> <small class="fs-6 fw-normal text-muted">entri</small></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-belum h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">BELUM ADA KODE J</span>
-          <h3 class="fw-bold text-warning mb-0 mt-1"><?php echo number_format($stat_belum_kode); ?> <small class="fs-6 fw-normal text-muted">entri</small></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-pelanggan h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">TOTAL PELANGGAN</span>
-          <h3 class="fw-bold text-info mb-0 mt-1"><?php echo number_format($stat_pelanggan); ?> <small class="fs-6 fw-normal text-muted">plg</small></h3>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Form Insert Data Manual -->
-  <div class="card shadow-sm">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-      <h6 class="mb-0 fw-bold text-primary"><i class="fa fa-plus-circle me-2"></i>Form Input Manual Jurnal FCO</h6>
-      <span class="badge bg-light text-dark border">Kolom bertanda <span class="text-danger">(hrs terisi)</span> wajib diisi</span>
-    </div>
-    <div class="card-body">
-      <form id="formTambahFco" action="proses_fco.php" method="POST">
-        <input type="hidden" name="action" value="add">
-        <input type="hidden" name="redirect" value="insertfco.php">
+  <form id="formTambahFco" action="proses_fco.php" method="POST">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="redirect" value="insertfco.php">
+    <div class="card">
+      <div class="card-body p-4">
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title"><b>Kode J APKT</b></h6>
+            <input type="text" id="add_kode_j_apkt" name="kode_j_apkt" class="form-control" placeholder="Contoh: J5126010200026">
+          </div>
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Tanggal <span class="text-danger font-weight-normal small">(hrs terisi) *</span></h6>
+            <input type="date" id="add_tanggal" name="tanggal" class="form-control" value="<?php echo date('Y-m-d'); ?>" required>
+          </div>
+        </div>
 
-        <!-- Baris 1: Kode J APKT, TANGGAL, UP3, ULP, PENYULANG -->
-        <div class="row g-2 mb-3">
-          <div class="col-md-3 col-sm-6">
-            <label for="add_kode_j_apkt" class="form-label form-label-fco">Kode J APKT</label>
-            <input type="text" id="add_kode_j_apkt" name="kode_j_apkt" class="form-control form-control-sm" placeholder="Contoh: J5126010200026">
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">UP3 <span class="text-danger font-weight-normal small">(hrs terisi) *</span></h6>
+            <input type="text" id="add_up3" name="up3" list="listUp3" class="form-control" value="PNG" placeholder="Contoh: PNG" required>
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_tanggal" class="form-label form-label-fco">TANGGAL <span class="req-hint">(hrs terisi) *</span></label>
-            <input type="date" id="add_tanggal" name="tanggal" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" required>
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_up3" class="form-label form-label-fco">UP3 <span class="req-hint">(hrs terisi) *</span></label>
-            <input type="text" id="add_up3" name="up3" list="listUp3" class="form-control form-control-sm" value="PNG" placeholder="Contoh: PNG" required>
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_ulp" class="form-label form-label-fco">ULP <span class="req-hint">(hrs terisi) *</span></label>
-            <select id="add_ulp" name="ulp" class="form-select form-select-sm" required>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">ULP <span class="text-danger font-weight-normal small">(hrs terisi) *</span></h6>
+            <select id="add_ulp" name="ulp" class="form-control custom-select" required>
               <option value="">-- Pilih ULP --</option>
               <?php foreach ($ulp_list as $u): ?>
                 <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_penyulang" class="form-label form-label-fco">PENYULANG <span class="req-hint">(hrs terisi) *</span></label>
-            <select id="add_penyulang" name="penyulang" class="form-select form-select-sm" required>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Penyulang <span class="text-danger font-weight-normal small">(hrs terisi) *</span></h6>
+            <select id="add_penyulang" name="penyulang" class="form-control custom-select" required>
               <option value="">-- Pilih Penyulang --</option>
               <?php foreach ($penyulang_list as $p): ?>
                 <option value="<?php echo htmlspecialchars($p); ?>"><?php echo htmlspecialchars($p); ?></option>
@@ -253,27 +186,14 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
           </div>
         </div>
 
-        <!-- Baris 2: FCO (BRANCH/ TRAFO), JAM GANGGUAN, JAM NORMAL, LAMA GGUAN, SWITCHING -->
-        <div class="row g-2 mb-3">
-          <div class="col-md-4 col-sm-6">
-            <label for="add_fco_branch_trafo" class="form-label form-label-fco">FCO (BRANCH/ TRAFO)</label>
-            <input type="text" id="add_fco_branch_trafo" name="fco_branch_trafo" class="form-control form-control-sm" placeholder="Contoh: TA333 / TD116 fco putus (opsional)">
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">FCO (Branch / Trafo)</h6>
+            <input type="text" id="add_fco_branch_trafo" name="fco_branch_trafo" class="form-control" placeholder="Contoh: TA333 / TD116 fco putus (opsional)">
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_jam_gangguan" class="form-label form-label-fco">JAM GANGGUAN</label>
-            <input type="time" step="1" id="add_jam_gangguan" name="jam_gangguan" class="form-control form-control-sm">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_jam_normal" class="form-label form-label-fco">JAM NORMAL</label>
-            <input type="time" step="1" id="add_jam_normal" name="jam_normal" class="form-control form-control-sm">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_lama_gguan" class="form-label form-label-fco">LAMA GGUAN</label>
-            <input type="text" id="add_lama_gguan" name="lama_gguan" class="form-control form-control-sm" placeholder="Otomatis / HH:MM:SS">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_switching" class="form-label form-label-fco">SWITCHING (CO)</label>
-            <select id="add_switching" name="switching" class="form-select form-select-sm">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Switching (CO)</h6>
+            <select id="add_switching" name="switching" class="form-control custom-select">
               <?php foreach ($switching_list as $sw): ?>
                 <option value="<?php echo htmlspecialchars($sw); ?>"><?php echo htmlspecialchars($sw); ?></option>
               <?php endforeach; ?>
@@ -281,95 +201,105 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
           </div>
         </div>
 
-        <!-- Baris 3: KODE J APKT/ BELUM ADA KODE J, JUMLAH PELANGGAN, KETERANGAN PENYEBAB, TANGGAL ENTRY KODE J, KETERANGAN -->
-        <div class="row g-2 mb-3">
-          <div class="col-md-3 col-sm-6">
-            <label for="add_status_kode_j" class="form-label form-label-fco">KODE J APKT/ BELUM ADA KODE J</label>
-            <input type="text" id="add_status_kode_j" name="status_kode_j" list="listStatusKodeJ" class="form-control form-control-sm" placeholder="Kode J / BELUM ADA KODE J">
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Jam Gangguan</h6>
+            <input type="time" step="1" id="add_jam_gangguan" name="jam_gangguan" class="form-control">
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_jumlah_pelanggan" class="form-label form-label-fco">JUMLAH PELANGGAN</label>
-            <input type="number" min="0" id="add_jumlah_pelanggan" name="jumlah_pelanggan" class="form-control form-control-sm" placeholder="0">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Jam Normal</h6>
+            <input type="time" step="1" id="add_jam_normal" name="jam_normal" class="form-control">
           </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_keterangan_penyebab" class="form-label form-label-fco">KETERANGAN PENYEBAB</label>
-            <input type="text" id="add_keterangan_penyebab" name="keterangan_penyebab" class="form-control form-control-sm" placeholder="Contoh: FCO PUTUS">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_tanggal_entry_kode_j" class="form-label form-label-fco">TANGGAL ENTRY KODE J</label>
-            <input type="text" id="add_tanggal_entry_kode_j" name="tanggal_entry_kode_j" class="form-control form-control-sm" placeholder="dd/mm/yyyy">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_keterangan" class="form-label form-label-fco">KETERANGAN</label>
-            <input type="text" id="add_keterangan" name="keterangan" list="listKeterangan" class="form-control form-control-sm" placeholder="MATCH / TIDAK MATCH">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Lama Gguan</h6>
+            <input type="text" id="add_lama_gguan" name="lama_gguan" class="form-control" placeholder="Otomatis / HH:MM:SS">
           </div>
         </div>
 
-        <div class="d-flex justify-content-end gap-2">
-          <button type="reset" class="btn btn-outline-secondary btn-sm px-3">
-            <i class="fa fa-undo me-1"></i> Reset
-          </button>
-          <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
-            <i class="fa fa-save me-1"></i> Simpan Data FCO
-          </button>
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Kode J APKT / Belum Ada Kode J</h6>
+            <input type="text" id="add_status_kode_j" name="status_kode_j" list="listStatusKodeJ" class="form-control" placeholder="Kode J / BELUM ADA KODE J">
+          </div>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Jumlah Pelanggan</h6>
+            <input type="number" min="0" id="add_jumlah_pelanggan" name="jumlah_pelanggan" class="form-control" placeholder="0">
+          </div>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Tanggal Entry Kode J</h6>
+            <input type="text" id="add_tanggal_entry_kode_j" name="tanggal_entry_kode_j" class="form-control" placeholder="dd/mm/yyyy">
+          </div>
         </div>
-      </form>
+
+        <div class="row mb-3">
+          <div class="col-md-6 col-12 mb-3 mb-md-0">
+            <h6 class="sub-title">Keterangan Penyebab</h6>
+            <input type="text" id="add_keterangan_penyebab" name="keterangan_penyebab" class="form-control" placeholder="Contoh: FCO PUTUS">
+          </div>
+          <div class="col-md-6 col-12">
+            <h6 class="sub-title">Keterangan</h6>
+            <input type="text" id="add_keterangan" name="keterangan" list="listKeterangan" class="form-control" placeholder="MATCH / TIDAK MATCH">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">Simpan Data FCO</button>
+      </div>
     </div>
-  </div>
+  </form>
+
   <!-- Modal Import Excel Jurnal FCO -->
-  <div class="modal fade" id="importExcelFcoModal" tabindex="-1" aria-labelledby="importExcelFcoModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
+  <div class="modal fade" id="importExcelFcoModal" tabindex="-1" role="dialog" aria-labelledby="importExcelFcoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
       <div class="modal-content">
-        <div class="modal-header text-white" style="background-color:#242c6d;">
-          <h5 class="modal-title fs-6 fw-bold" id="importExcelFcoModalLabel">
-            <i class="fa fa-file-excel me-2"></i>Import Excel - Jurnal FCO
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title text-white" id="importExcelFcoModalLabel">
+            <i class="mdi mdi-file-excel mr-1"></i> Import Excel - Jurnal FCO
           </h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
         </div>
         <div class="modal-body">
-          <div class="alert alert-info py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div>
-              <strong>Petunjuk:</strong> Pilih file Excel (<code>.xlsx</code> / <code>.xls</code>) dengan format sheet <b>jurnal FCO</b>. Sheet akan otomatis terpilih jika tersedia.
-            </div>
-            <button type="button" onclick="downloadTemplateFcoExcel()" class="btn btn-sm btn-outline-primary">
-              <i class="fa fa-download me-1"></i> Unduh Template Excel
+          <div class="alert alert-info">
+            <strong>Petunjuk:</strong> Pilih file Excel (<code>.xlsx</code> / <code>.xls</code>) dengan format sheet <b>jurnal FCO</b>. Sheet akan otomatis terpilih jika tersedia.
+            <br>
+            <button type="button" onclick="downloadTemplateFcoExcel()" class="btn btn-sm btn-outline-primary mt-2">
+              <i class="mdi mdi-download mr-1"></i> Unduh Template Excel
             </button>
           </div>
 
-          <div class="row g-3 mb-3">
-            <div class="col-md-5">
-              <label for="excelFileFco" class="form-label form-label-fco">Pilih File Excel (.xlsx, .xls)</label>
-              <input type="file" id="excelFileFco" class="form-control form-control-sm" accept=".xlsx,.xls">
+          <div class="row mb-3">
+            <div class="col-md-5 col-12 mb-2 mb-md-0">
+              <label for="excelFileFco" class="font-weight-bold">Pilih File Excel (.xlsx, .xls)</label>
+              <input type="file" id="excelFileFco" class="form-control-file" accept=".xlsx,.xls">
             </div>
-            <div class="col-md-3">
-              <label for="excelSheetFco" class="form-label form-label-fco">Pilih Sheet</label>
-              <select id="excelSheetFco" class="form-select form-select-sm" disabled>
+            <div class="col-md-3 col-12 mb-2 mb-md-0">
+              <label for="excelSheetFco" class="font-weight-bold">Pilih Sheet</label>
+              <select id="excelSheetFco" class="form-control custom-select" disabled>
                 <option value="">-- Upload file dulu --</option>
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label form-label-fco">Mode Import Duplikat (Kode J APKT)</label>
-              <div class="d-flex gap-3 mt-1">
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="importModeFco" id="modeSkipFco" value="skip" checked>
-                  <label class="form-check-label small" for="modeSkipFco">Skip Duplikat</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="importModeFco" id="modeReplaceFco" value="replace">
-                  <label class="form-check-label small" for="modeReplaceFco">Replace / Timpa Data Lama</label>
-                </div>
+            <div class="col-md-4 col-12">
+              <label class="font-weight-bold d-block">Mode Import Duplikat (Kode J APKT)</label>
+              <div class="custom-control custom-radio custom-control-inline mt-1">
+                <input class="custom-control-input" type="radio" name="importModeFco" id="modeSkipFco" value="skip" checked>
+                <label class="custom-control-label" for="modeSkipFco">Skip Duplikat</label>
+              </div>
+              <div class="custom-control custom-radio custom-control-inline mt-1">
+                <input class="custom-control-input" type="radio" name="importModeFco" id="modeReplaceFco" value="replace">
+                <label class="custom-control-label" for="modeReplaceFco">Replace / Timpa Data Lama</label>
               </div>
             </div>
           </div>
 
           <div id="previewContainerFco" style="display:none;">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small fw-bold text-primary" id="previewCountFco">0 baris siap diimport</span>
+              <span class="small font-weight-bold text-primary" id="previewCountFco">0 baris siap diimport</span>
               <span class="small text-muted">Menampilkan maks. 10 baris pertama</span>
             </div>
             <div class="table-responsive" style="max-height:300px; overflow:auto;">
               <table class="table table-bordered table-striped table-sm mb-0" style="font-size:11px;">
-                <thead class="table-dark">
+                <thead class="thead-dark">
                   <tr>
                     <th>No</th>
                     <th>Kode J APKT</th>
@@ -390,9 +320,9 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btnConfirmImportFco" class="btn btn-success btn-sm px-4 fw-semibold" disabled>
-            <i class="fa fa-upload me-1"></i> Proses Import
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+          <button type="button" id="btnConfirmImportFco" class="btn btn-success" disabled>
+            <i class="mdi mdi-upload mr-1"></i> Proses Import
           </button>
         </div>
       </div>
@@ -400,7 +330,10 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/popper.min.js"></script>
+<script src="assets/js/bootstrap.min.js"></script>
+<script src="assets/js/xlsx.full.min.js"></script>
 <script>
   function toSeconds(timeStr) {
     if (!timeStr) return null;
@@ -514,7 +447,6 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
       keterangan: findCol(['keterangan'], 13),
       switching: findCol(['switching'], 14)
     };
-    // Pastikan kolom keterangan tidak tertukar dengan keterangan_penyebab
     const exactKetIdx = headerRow.findIndex(h => h === 'keterangan');
     if (exactKetIdx !== -1) col.keterangan = exactKetIdx;
 
@@ -623,7 +555,7 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
     const mode = document.querySelector('input[name="importModeFco"]:checked').value;
     const btn = this;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> Mengimport...';
+    btn.innerHTML = '<i class="mdi mdi-loading mdi-spin mr-1"></i> Mengimport...';
 
     try {
       const res = await fetch('proses_fco.php?action=import_excel', {
@@ -642,12 +574,12 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
       } else {
         Swal.fire('Gagal Import', json.message || 'Terjadi kesalahan saat import.', 'error');
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa fa-upload me-1"></i> Proses Import';
+        btn.innerHTML = '<i class="mdi mdi-upload mr-1"></i> Proses Import';
       }
     } catch (err) {
       Swal.fire('Error', 'Gagal mengirim data ke server: ' + err.message, 'error');
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa fa-upload me-1"></i> Proses Import';
+      btn.innerHTML = '<i class="mdi mdi-upload mr-1"></i> Proses Import';
     }
   });
 </script>

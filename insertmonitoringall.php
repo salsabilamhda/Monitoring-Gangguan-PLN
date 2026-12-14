@@ -45,84 +45,68 @@ if ($q_ulp) {
 $prioritas_list = ['Normal', 'Urgent', 'Hard Complaint'];
 $status_list = ['SELESAI', 'DALAM PENGERJAAN', 'DALAM PERJALANAN', 'PENUGASAN REGU', 'LAPOR', 'DIBATALKAN'];
 $weather_list = ['Hujan', 'Cerah', 'Mendung', 'Berawan', 'Hujan Angin', 'Petir'];
-
-// Statistik ringkasan
-$stat_total = 0;
-$stat_proses = 0;
-$stat_selesai = 0;
-$stat_plgn = 0;
-$qs = @mysql_query("SELECT
-    COUNT(*) AS total_rows,
-    SUM(CASE WHEN UPPER(COALESCE(status, '')) LIKE 'SELESAI%' THEN 1 ELSE 0 END) AS total_selesai,
-    SUM(CASE WHEN UPPER(COALESCE(status, '')) NOT LIKE 'SELESAI%' AND UPPER(COALESCE(status, '')) != 'DIBATALKAN' THEN 1 ELSE 0 END) AS total_proses,
-    COALESCE(SUM(jml_plgn), 0) AS total_plgn
-    FROM data_monitoring_all");
-if ($qs && $rs = mysql_fetch_assoc($qs)) {
-    $stat_total = (int)$rs['total_rows'];
-    $stat_selesai = (int)$rs['total_selesai'];
-    $stat_proses = (int)$rs['total_proses'];
-    $stat_plgn = (int)$rs['total_plgn'];
-}
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
   <title>Insert Monitoring ALL APKT</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
-  <script src="assets/js/sweetalert2.all.min.js"></script>
-  <script src="assets/js/xlsx.full.min.js"></script>
-
+  <link rel="shortcut icon" href="assets/images/favicon.ico">
+  <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css">
+  <link href="assets/css/icons.css" rel="stylesheet" type="text/css">
+  <link href="assets/css/style.css" rel="stylesheet" type="text/css">
   <style>
     body {
-      font-family: "Segoe UI", Arial, sans-serif;
-      background-color: #f4f6f9;
-      color: #333;
-      padding: 15px !important;
-      margin: 0 !important;
-    }
-    #content-wrapper {
-      padding-bottom: 80px !important;
-    }
-    .page-title {
-      font-weight: 700;
-      color: #242c6d;
-      margin-bottom: 4px;
+      padding: 10px 15px 80px 15px !important;
+      background-color: #f4f6f9 !important;
+      overflow-y: auto !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
     }
     .card {
-      border: none;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      background-color: #ffffff;
-      margin-bottom: 20px;
+      border: none;
+      max-width: 100%;
     }
-    .stat-card {
-      border-left: 4px solid #242c6d;
-      transition: transform 0.2s ease;
+    .sub-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #444d58;
+      margin-bottom: 8px;
     }
-    .stat-card:hover {
-      transform: translateY(-2px);
+    .form-control {
+      border-color: #e2e8f0;
+      border-radius: 5px;
+      font-size: 13.5px;
+      height: calc(2.35rem + 2px);
     }
-    .stat-total { border-left-color: #242c6d; }
-    .stat-proses { border-left-color: #f59e0b; }
-    .stat-selesai { border-left-color: #10b981; }
-    .stat-plgn { border-left-color: #3b82f6; }
-    .form-label-ma {
-      font-size: 11px;
-      font-weight: 700;
-      color: #475569;
-      margin-bottom: 3px;
+    textarea.form-control {
+      height: auto;
     }
-    .req-hint {
-      color: #dc2626;
-      font-weight: 700;
+    .form-control:focus {
+      border-color: #242c6d;
+      box-shadow: 0 0 0 0.15rem rgba(36, 44, 109, 0.12);
+    }
+    #importExcelModal {
+      bottom: 70px !important;
+    }
+    #importExcelModal .modal-content {
+      max-height: calc(100vh - 200px);
+      display: flex;
+      flex-direction: column;
+    }
+    #importExcelModal .modal-body {
+      overflow-y: auto;
+      flex: 1 1 auto;
     }
   </style>
+  <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
-<body>
+<body class="fixed-left">
 
 <datalist id="listPrioritas">
   <?php foreach ($prioritas_list as $p): ?><option value="<?php echo htmlspecialchars($p); ?>"></option><?php endforeach; ?>
@@ -130,110 +114,66 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
 <datalist id="listUp3">
   <?php foreach ($up3_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
 </datalist>
-<datalist id="listUlp">
-  <?php foreach ($ulp_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
-</datalist>
-<datalist id="listStatusMa">
-  <?php foreach ($status_list as $st): ?><option value="<?php echo htmlspecialchars($st); ?>"></option><?php endforeach; ?>
-</datalist>
 <datalist id="listWeather">
   <?php foreach ($weather_list as $w): ?><option value="<?php echo htmlspecialchars($w); ?>"></option><?php endforeach; ?>
 </datalist>
 
 <div id="content-wrapper">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div>
-      <h4 class="page-title">Insert Monitoring ALL APKT (Input Manual)</h4>
-      <span class="text-secondary small fw-semibold">Format input sama persis dengan sheet Excel <b>Monitoring ALL APKT</b></span>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-      <button type="button" class="btn btn-success btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#importExcelModal">
-        <i class="fa fa-file-excel me-1"></i> Import Excel
-      </button>
-      <a href="rekap_monitoring_all.php" class="btn btn-primary btn-sm shadow-sm">
-        <i class="fa fa-list-alt me-1"></i> Lihat Daftar Rekap Monitoring All
+  <div class="d-flex justify-content-between align-items-center mb-3 mt-2 flex-wrap">
+    <h4 class="page-title mb-0">Insert Monitoring ALL APKT</h4>
+    <div class="d-flex align-items-center">
+      <a href="rekap_monitoring_all.php" class="btn btn-outline-primary mr-2">
+        <i class="mdi mdi-format-list-bulleted mr-1"></i> Lihat Rekap Monitoring All
       </a>
+      <button type="button" class="btn btn-success" data-toggle="modal" data-target="#importExcelModal">
+        <i class="mdi mdi-file-excel mr-1"></i> Import Excel
+      </button>
     </div>
   </div>
 
   <?php if (!empty($error)): ?>
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <i class="fa fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($error); ?>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <?php echo htmlspecialchars($error); ?>
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
     </div>
   <?php endif; ?>
 
   <?php if (!empty($success)): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-      <i class="fa fa-check-circle me-2"></i><?php echo htmlspecialchars($success); ?>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <?php echo htmlspecialchars($success); ?>
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
     </div>
   <?php endif; ?>
 
-  <!-- Ringkasan -->
-  <div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-total h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">TOTAL GANGGUAN TM</span>
-          <h3 class="fw-bold text-primary mb-0 mt-1"><?php echo number_format($stat_total); ?></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-proses h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">DALAM PROSES / LAPOR</span>
-          <h3 class="fw-bold text-warning mb-0 mt-1"><?php echo number_format($stat_proses); ?></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-selesai h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">SELESAI</span>
-          <h3 class="fw-bold text-success mb-0 mt-1"><?php echo number_format($stat_selesai); ?></h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-3 col-6">
-      <div class="card stat-card stat-plgn h-100 mb-0">
-        <div class="card-body py-3">
-          <span class="text-secondary small fw-bold">TOTAL JML PLGN</span>
-          <h3 class="fw-bold text-info mb-0 mt-1"><?php echo number_format($stat_plgn); ?></h3>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Form Input Manual -->
-  <div class="card shadow-sm">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-      <h6 class="mb-0 fw-bold text-primary"><i class="fa fa-plus-circle me-2"></i>Form Input Manual Monitoring ALL APKT</h6>
-      <span class="badge bg-light text-dark border">Kolom bertanda <span class="text-danger">*</span> wajib diisi</span>
-    </div>
-    <div class="card-body">
-      <form id="formTambahMa" action="proses_monitoring_all.php" method="POST">
-        <input type="hidden" name="action" value="add">
-        <input type="hidden" name="redirect" value="insertmonitoringall.php">
+  <form id="formTambahMa" action="proses_monitoring_all.php" method="POST">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="redirect" value="insertmonitoringall.php">
+    <div class="card">
+      <div class="card-body p-4">
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title"><b>No. Gangguan TM</b> <span class="text-danger">*</span></h6>
+            <input type="text" id="add_no_gangguan_tm" name="no_gangguan_tm" class="form-control" placeholder="Contoh: J5126113000105" required>
+          </div>
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Prioritas</h6>
+            <input type="text" id="add_prioritas" name="prioritas" list="listPrioritas" class="form-control" placeholder="Normal / Urgent / Hard Complaint">
+          </div>
+        </div>
 
-        <!-- Baris 1: Identitas Gangguan & Unit -->
-        <div class="row g-2 mb-2">
-          <div class="col-md-3 col-sm-6">
-            <label for="add_no_gangguan_tm" class="form-label form-label-ma">No. Gangguan TM <span class="req-hint">*</span></label>
-            <input type="text" id="add_no_gangguan_tm" name="no_gangguan_tm" class="form-control form-control-sm" placeholder="Contoh: J5126113000105" required>
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Unit Pelaksana Pelayanan Pelanggan</h6>
+            <input type="text" id="add_up3" name="up3" list="listUp3" class="form-control" value="UP3 PONOROGO" placeholder="Contoh: UP3 PONOROGO">
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_prioritas" class="form-label form-label-ma">Prioritas</label>
-            <input type="text" id="add_prioritas" name="prioritas" list="listPrioritas" class="form-control form-control-sm" placeholder="Normal / Urgent">
-          </div>
-          <div class="col-md-4 col-sm-6">
-            <label for="add_up3" class="form-label form-label-ma">Unit Pelaksana Pelayanan Pelanggan</label>
-            <input type="text" id="add_up3" name="up3" list="listUp3" class="form-control form-control-sm" value="UP3 PONOROGO" placeholder="Contoh: UP3 PONOROGO">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_ulp" class="form-label form-label-ma">Unit Layanan Pelanggan</label>
-            <select id="add_ulp" name="ulp" class="form-select form-select-sm">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Unit Layanan Pelanggan</h6>
+            <select id="add_ulp" name="ulp" class="form-control custom-select">
               <option value="">-- Pilih ULP --</option>
               <?php foreach ($ulp_list as $u): ?>
                 <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
@@ -242,151 +182,146 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
           </div>
         </div>
 
-        <!-- Baris 2: Area, Estimasi, No. Tiang, Weather -->
-        <div class="row g-2 mb-2">
-          <div class="col-md-4 col-sm-6">
-            <label for="add_perkiraan_area_padam" class="form-label form-label-ma">Perkiraan Area Padam</label>
-            <input type="text" id="add_perkiraan_area_padam" name="perkiraan_area_padam" class="form-control form-control-sm" placeholder="Contoh: GD01.63146646">
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Perkiraan Area Padam</h6>
+            <input type="text" id="add_perkiraan_area_padam" name="perkiraan_area_padam" class="form-control" placeholder="Contoh: GD01.63146646">
           </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_estimasi_padam" class="form-label form-label-ma">Estimasi Padam</label>
-            <input type="text" id="add_estimasi_padam" name="estimasi_padam" class="form-control form-control-sm" placeholder="Estimasi Padam">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Estimasi Padam</h6>
+            <input type="text" id="add_estimasi_padam" name="estimasi_padam" class="form-control" placeholder="Estimasi Padam">
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_no_tiang" class="form-label form-label-ma">No. Tiang</label>
-            <input type="text" id="add_no_tiang" name="no_tiang" class="form-control form-control-sm" placeholder="No. Tiang">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_weather" class="form-label form-label-ma">Weather</label>
-            <input type="text" id="add_weather" name="weather" list="listWeather" class="form-control form-control-sm" placeholder="Hujan / Cerah / Mendung">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">No. Tiang</h6>
+            <input type="text" id="add_no_tiang" name="no_tiang" class="form-control" placeholder="No. Tiang">
           </div>
         </div>
 
-        <!-- Baris 3: Titik Gangguan & Nama Aset -->
-        <div class="row g-2 mb-2">
-          <div class="col-md-6">
-            <label for="add_titik_gangguan" class="form-label form-label-ma">Titik Gangguan</label>
-            <textarea id="add_titik_gangguan" name="titik_gangguan" rows="2" class="form-control form-control-sm" placeholder="Contoh: TR515400119;TR515400122;..."></textarea>
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Tgl Catat</h6>
+            <input type="datetime-local" step="1" id="add_tgl_catat" name="tgl_catat" class="form-control" value="<?php echo date('Y-m-d\TH:i:s'); ?>">
           </div>
-          <div class="col-md-6">
-            <label for="add_nama_aset" class="form-label form-label-ma">Nama Aset</label>
-            <textarea id="add_nama_aset" name="nama_aset" rows="2" class="form-control form-control-sm" placeholder="Contoh: TRAFO.1 GD TA0173;TRAFO.1 GD TA0215;..."></textarea>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Tgl Gangguan <span class="text-danger">*</span></h6>
+            <input type="datetime-local" step="1" id="add_tgl_gangguan" name="tgl_gangguan" class="form-control" value="<?php echo date('Y-m-d\TH:i:s'); ?>" required>
+          </div>
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Tanggal Nyala</h6>
+            <input type="datetime-local" step="1" id="add_tanggal_nyala" name="tanggal_nyala" class="form-control">
           </div>
         </div>
 
-        <!-- Baris 4: Waktu & Status -->
-        <div class="row g-2 mb-2">
-          <div class="col-md-3 col-sm-6">
-            <label for="add_tgl_catat" class="form-label form-label-ma">Tgl Catat</label>
-            <input type="datetime-local" step="1" id="add_tgl_catat" name="tgl_catat" class="form-control form-control-sm" value="<?php echo date('Y-m-d\TH:i:s'); ?>">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_tgl_gangguan" class="form-label form-label-ma">Tgl Gangguan <span class="req-hint">*</span></label>
-            <input type="datetime-local" step="1" id="add_tgl_gangguan" name="tgl_gangguan" class="form-control form-control-sm" value="<?php echo date('Y-m-d\TH:i:s'); ?>" required>
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_tanggal_nyala" class="form-label form-label-ma">Tanggal Nyala</label>
-            <input type="datetime-local" step="1" id="add_tanggal_nyala" name="tanggal_nyala" class="form-control form-control-sm">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_status" class="form-label form-label-ma">Status</label>
-            <select id="add_status" name="status" class="form-select form-select-sm">
+        <div class="row">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Status</h6>
+            <select id="add_status" name="status" class="form-control custom-select">
               <?php foreach ($status_list as $st): ?>
                 <option value="<?php echo htmlspecialchars($st); ?>" <?php echo $st === 'SELESAI' ? 'selected' : ''; ?>><?php echo htmlspecialchars($st); ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-        </div>
-
-        <!-- Baris 5: Durasi, Pelanggan, Ampere -->
-        <div class="row g-2 mb-2">
-          <div class="col-md-2 col-sm-6">
-            <label for="add_durasi" class="form-label form-label-ma">Durasi</label>
-            <input type="text" id="add_durasi" name="durasi" class="form-control form-control-sm" placeholder="0 - 00:00:00">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Durasi</h6>
+            <input type="text" id="add_durasi" name="durasi" class="form-control" placeholder="Otomatis / 0 - 00:00:00">
           </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_jml_plgn" class="form-label form-label-ma">Jml Plgn</label>
-            <input type="number" min="0" id="add_jml_plgn" name="jml_plgn" class="form-control form-control-sm" placeholder="0">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_jml_x_plgn_padam" class="form-label form-label-ma">Jml X Plgn Padam</label>
-            <input type="text" id="add_jml_x_plgn_padam" name="jml_x_plgn_padam" class="form-control form-control-sm" placeholder="Contoh: 21539.017">
-          </div>
-          <div class="col-md-3 col-sm-6">
-            <label for="add_jml_plgn_termarking" class="form-label form-label-ma">Jml Plgn Termarking</label>
-            <input type="number" min="0" id="add_jml_plgn_termarking" name="jml_plgn_termarking" class="form-control form-control-sm" placeholder="0">
-          </div>
-          <div class="col-md-2 col-sm-6">
-            <label for="add_ampere" class="form-label form-label-ma">Ampere</label>
-            <input type="text" id="add_ampere" name="ampere" class="form-control form-control-sm" placeholder="Ampere">
+          <div class="col-md-4 col-12 mb-3">
+            <h6 class="sub-title">Weather</h6>
+            <input type="text" id="add_weather" name="weather" list="listWeather" class="form-control" placeholder="Hujan / Cerah / Mendung">
           </div>
         </div>
 
-        <div class="d-flex justify-content-end gap-2 mt-3">
-          <button type="reset" class="btn btn-outline-secondary btn-sm px-3">
-            <i class="fa fa-undo me-1"></i> Reset
-          </button>
-          <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
-            <i class="fa fa-save me-1"></i> Simpan Data
-          </button>
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Jml Plgn</h6>
+            <input type="number" min="0" id="add_jml_plgn" name="jml_plgn" class="form-control" placeholder="0">
+          </div>
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Jml X Plgn Padam</h6>
+            <input type="text" id="add_jml_x_plgn_padam" name="jml_x_plgn_padam" class="form-control" placeholder="Contoh: 21539.017">
+          </div>
         </div>
-      </form>
+
+        <div class="row">
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Jml Plgn Termarking</h6>
+            <input type="number" min="0" id="add_jml_plgn_termarking" name="jml_plgn_termarking" class="form-control" placeholder="0">
+          </div>
+          <div class="col-md-6 col-12 mb-3">
+            <h6 class="sub-title">Ampere</h6>
+            <input type="text" id="add_ampere" name="ampere" class="form-control" placeholder="Ampere">
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6 col-12 mb-3 mb-md-0">
+            <h6 class="sub-title"><b>Titik Gangguan</b></h6>
+            <textarea id="add_titik_gangguan" name="titik_gangguan" rows="3" class="form-control" placeholder="Contoh: TR515400119;TR515400122;..."></textarea>
+          </div>
+          <div class="col-md-6 col-12">
+            <h6 class="sub-title"><b>Nama Aset</b></h6>
+            <textarea id="add_nama_aset" name="nama_aset" rows="3" class="form-control" placeholder="Contoh: TRAFO.1 GD TA0173;TRAFO.1 GD TA0215;..."></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">Simpan Data Monitoring All</button>
+      </div>
     </div>
-  </div>
+  </form>
+
   <!-- Modal Import Excel Monitoring ALL APKT -->
-  <div class="modal fade" id="importExcelModal" tabindex="-1" aria-labelledby="importExcelModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
+  <div class="modal fade" id="importExcelModal" tabindex="-1" role="dialog" aria-labelledby="importExcelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
       <div class="modal-content">
-        <div class="modal-header text-white" style="background-color:#242c6d;">
-          <h5 class="modal-title fs-6 fw-bold" id="importExcelModalLabel">
-            <i class="fa fa-file-excel me-2"></i>Import Excel - Monitoring ALL APKT
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title text-white" id="importExcelModalLabel">
+            <i class="mdi mdi-file-excel mr-1"></i> Import Excel - Monitoring ALL APKT
           </h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
         </div>
         <div class="modal-body">
-          <div class="alert alert-info py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div>
-              <strong>Petunjuk:</strong> Pilih file Excel (<code>.xlsx</code> / <code>.xls</code>) dengan format sheet <b>Monitoring ALL APKT</b>. Sheet akan otomatis terpilih jika tersedia.
-            </div>
-            <button type="button" onclick="downloadTemplateMaExcel()" class="btn btn-sm btn-outline-primary">
-              <i class="fa fa-download me-1"></i> Unduh Template Excel
+          <div class="alert alert-info">
+            <strong>Petunjuk:</strong> Pilih file Excel (<code>.xlsx</code> / <code>.xls</code>) dengan format sheet <b>Monitoring ALL APKT</b>. Sheet akan otomatis terpilih jika tersedia.
+            <br>
+            <button type="button" onclick="downloadTemplateMaExcel()" class="btn btn-sm btn-outline-primary mt-2">
+              <i class="mdi mdi-download mr-1"></i> Unduh Template Excel
             </button>
           </div>
 
-          <div class="row g-3 mb-3">
-            <div class="col-md-5">
-              <label for="excelFileMa" class="form-label form-label-ma">Pilih File Excel (.xlsx, .xls)</label>
-              <input type="file" id="excelFileMa" class="form-control form-control-sm" accept=".xlsx,.xls">
+          <div class="row mb-3">
+            <div class="col-md-5 col-12 mb-2 mb-md-0">
+              <label for="excelFileMa" class="font-weight-bold">Pilih File Excel (.xlsx, .xls)</label>
+              <input type="file" id="excelFileMa" class="form-control-file" accept=".xlsx,.xls">
             </div>
-            <div class="col-md-3">
-              <label for="excelSheetMa" class="form-label form-label-ma">Pilih Sheet</label>
-              <select id="excelSheetMa" class="form-select form-select-sm" disabled>
+            <div class="col-md-3 col-12 mb-2 mb-md-0">
+              <label for="excelSheetMa" class="font-weight-bold">Pilih Sheet</label>
+              <select id="excelSheetMa" class="form-control custom-select" disabled>
                 <option value="">-- Upload file dulu --</option>
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label form-label-ma">Mode Import Duplikat (No. Gangguan TM)</label>
-              <div class="d-flex gap-3 mt-1">
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="importModeMa" id="modeSkipMa" value="skip" checked>
-                  <label class="form-check-label small" for="modeSkipMa">Skip Duplikat</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="importModeMa" id="modeReplaceMa" value="replace">
-                  <label class="form-check-label small" for="modeReplaceMa">Replace / Timpa Data Lama</label>
-                </div>
+            <div class="col-md-4 col-12">
+              <label class="font-weight-bold d-block">Mode Import Duplikat (No. Gangguan TM)</label>
+              <div class="custom-control custom-radio custom-control-inline mt-1">
+                <input class="custom-control-input" type="radio" name="importModeMa" id="modeSkipMa" value="skip" checked>
+                <label class="custom-control-label" for="modeSkipMa">Skip Duplikat</label>
+              </div>
+              <div class="custom-control custom-radio custom-control-inline mt-1">
+                <input class="custom-control-input" type="radio" name="importModeMa" id="modeReplaceMa" value="replace">
+                <label class="custom-control-label" for="modeReplaceMa">Replace / Timpa Data Lama</label>
               </div>
             </div>
           </div>
 
           <div id="previewContainerMa" style="display:none;">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small fw-bold text-primary" id="previewCountMa">0 baris siap diimport</span>
+              <span class="small font-weight-bold text-primary" id="previewCountMa">0 baris siap diimport</span>
               <span class="small text-muted">Menampilkan maks. 10 baris pertama</span>
             </div>
             <div class="table-responsive" style="max-height:300px; overflow:auto;">
               <table class="table table-bordered table-striped table-sm mb-0" style="font-size:11px;">
-                <thead class="table-dark">
+                <thead class="thead-dark">
                   <tr>
                     <th>No</th>
                     <th>No. Gangguan TM</th>
@@ -407,9 +342,9 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="button" id="btnConfirmImportMa" class="btn btn-success btn-sm px-4 fw-semibold" disabled>
-            <i class="fa fa-upload me-1"></i> Proses Import
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+          <button type="button" id="btnConfirmImportMa" class="btn btn-success" disabled>
+            <i class="mdi mdi-upload mr-1"></i> Proses Import
           </button>
         </div>
       </div>
@@ -417,7 +352,10 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/popper.min.js"></script>
+<script src="assets/js/bootstrap.min.js"></script>
+<script src="assets/js/xlsx.full.min.js"></script>
 <script>
   function formatDurationDaysHMS(ms) {
     if (ms < 0) return '';
@@ -625,7 +563,7 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
     const mode = document.querySelector('input[name="importModeMa"]:checked').value;
     const btn = this;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> Mengimport...';
+    btn.innerHTML = '<i class="mdi mdi-loading mdi-spin mr-1"></i> Mengimport...';
 
     try {
       const res = await fetch('proses_monitoring_all.php?action=import_excel', {
@@ -644,12 +582,12 @@ if ($qs && $rs = mysql_fetch_assoc($qs)) {
       } else {
         Swal.fire('Gagal Import', json.message || 'Terjadi kesalahan saat import.', 'error');
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa fa-upload me-1"></i> Proses Import';
+        btn.innerHTML = '<i class="mdi mdi-upload mr-1"></i> Proses Import';
       }
     } catch (err) {
       Swal.fire('Error', 'Gagal mengirim data ke server: ' + err.message, 'error');
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa fa-upload me-1"></i> Proses Import';
+      btn.innerHTML = '<i class="mdi mdi-upload mr-1"></i> Proses Import';
     }
   });
 </script>

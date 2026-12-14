@@ -128,7 +128,7 @@
                 <!-- LOGO -->
                 <div class="topbar-left" style="height: 70px !important; min-height: 70px !important; max-height: 70px !important; padding: 0 !important; margin: 0 !important; line-height: 70px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important;">
                     <div class="text-center" style="width: 100% !important; margin: 0 !important; padding: 0 !important;">
-                        <a href="monitoring.php" class="logo" style="line-height: normal !important; margin: 0 !important; padding: 0 !important; display: block !important;">
+                        <a href="visualisasi.php" target="frame2367" class="logo" style="line-height: normal !important; margin: 0 !important; padding: 0 !important; display: block !important;">
                             <span style="color:white; font-size: 15px; font-weight: 600; display: inline-block; vertical-align: middle;">Monitoring Gangguan</span>
                         </a>
                     </div>
@@ -145,7 +145,7 @@
                                 </a>
                             </li>
                             <li class="active">
-                                <a href="monitoring.php" class="waves-effect active">
+                                <a href="visualisasi.php" target="frame2367" class="waves-effect active">
                                     <i class="mdi mdi-airplay"></i>
                                    <span> Dashboard Monitoring <!--<span class="badge badge-pill badge-primary float-right">7</span>--></span>
                                 </a>

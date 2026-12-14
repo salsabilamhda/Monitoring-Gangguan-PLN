@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/proses_monitoring_all.php';
 
-// Hapus data Monitoring All dari halaman Rekap Monitoring All
+// Hapus data Monitoring ALL APKT
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && isset($_POST['id_hapus'])) {
     $id_hapus = (int)$_POST['id_hapus'];
     $red_awal = isset($_POST['awal']) ? trim($_POST['awal']) : '';
     $red_akhir = isset($_POST['akhir']) ? trim($_POST['akhir']) : '';
-    $red_posko = isset($_POST['posko']) ? trim($_POST['posko']) : 'ALL';
+    $red_ulp = isset($_POST['ulp']) ? trim($_POST['ulp']) : 'ALL';
     $red_status = isset($_POST['status_filter']) ? trim($_POST['status_filter']) : 'ALL';
 
     $res_del = false;
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
     $redirect_url = $_SERVER['PHP_SELF'] . '?' . http_build_query([
         'awal' => $red_awal,
         'akhir' => $red_akhir,
-        'posko' => $red_posko,
+        'ulp' => $red_ulp,
         'status_filter' => $red_status
     ]);
     ?>
@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
         Swal.fire({
             icon: '<?php echo $res_del ? "success" : "error"; ?>',
             title: '<?php echo $res_del ? "Sukses" : "Gagal"; ?>',
-            text: '<?php echo $res_del ? "Data Monitoring All berhasil dihapus!" : ("Gagal menghapus data: " . addslashes(mysql_error())); ?>',
+            text: '<?php echo $res_del ? "Data Monitoring ALL APKT berhasil dihapus!" : ("Gagal menghapus data: " . addslashes(mysql_error())); ?>',
             confirmButtonColor: '#242c6d'
         }).then(() => {
             window.location.href = '<?php echo $redirect_url; ?>';
@@ -44,20 +44,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
     exit;
 }
 
-// Edit data Monitoring All dari halaman Rekap Monitoring All
+// Edit data Monitoring ALL APKT
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit_ma') {
     $id_edit = isset($_POST['id']) ? (int)$_POST['id'] : 0;
     $d = parse_monitoring_all_post();
 
     $red_awal = isset($_POST['redirect_awal']) ? trim($_POST['redirect_awal']) : '';
     $red_akhir = isset($_POST['redirect_akhir']) ? trim($_POST['redirect_akhir']) : '';
-    $red_posko = isset($_POST['redirect_posko']) ? trim($_POST['redirect_posko']) : 'ALL';
+    $red_ulp = isset($_POST['redirect_ulp']) ? trim($_POST['redirect_ulp']) : 'ALL';
     $red_status = isset($_POST['redirect_status']) ? trim($_POST['redirect_status']) : 'ALL';
 
     $redirect_url = $_SERVER['PHP_SELF'] . '?' . http_build_query([
         'awal' => $red_awal,
         'akhir' => $red_akhir,
-        'posko' => $red_posko,
+        'ulp' => $red_ulp,
         'status_filter' => $red_status
     ]);
 
@@ -66,55 +66,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
     if ($id_edit <= 0) {
         $err_msg = 'ID data tidak valid.';
-    } elseif ($d['no_lapor'] === '' || $d['tanggal_lapor'] === '') {
-        $err_msg = 'Kolom No. Lapor dan Tanggal Lapor wajib diisi.';
+    } elseif ($d['no_lapor'] === '' || $d['tanggal_padam'] === '') {
+        $err_msg = 'Kolom No. Gangguan TM dan Tgl Gangguan wajib diisi.';
     } else {
         $no_lapor_sql = "'" . mysql_real_escape_string($d['no_lapor']) . "'";
         $prioritas_sql = sql_nullable_val($d['prioritas']);
-        $sumber_sql = sql_nullable_val($d['sumber_media']);
-        $tipe_sql = sql_nullable_val($d['tipe_laporan']);
-        $klasifikasi_sql = sql_nullable_val($d['klasifikasi']);
-        $nama_sql = sql_nullable_val($d['nama']);
-        $status_sql = sql_nullable_val($d['status']);
-        $alamat_sql = sql_nullable_val($d['alamat_pelapor']);
-        $lokasi_sql = sql_nullable_val($d['lokasi']);
+        $up3_sql = sql_nullable_val($d['up3']);
+        $ulp_sql = sql_nullable_val($d['ulp']);
         $posko_sql = sql_nullable_val($d['posko']);
-        $telp_sql = sql_nullable_val($d['no_telepon']);
-        $deskripsi_sql = sql_nullable_val($d['deskripsi']);
-        $penyebab_sql = sql_nullable_val($d['penyebab']);
-        $tgl_lapor_sql = "'" . mysql_real_escape_string($d['tanggal_lapor']) . "'";
-        $tgl_padam_sql = sql_nullable_val($d['tanggal_padam']);
+        $area_sql = sql_nullable_val($d['perkiraan_area_padam']);
+        $estimasi_sql = sql_nullable_val($d['estimasi_padam']);
+        $titik_sql = sql_nullable_val($d['titik_gangguan']);
+        $tiang_sql = sql_nullable_val($d['no_tiang']);
+        $aset_sql = sql_nullable_val($d['nama_aset']);
+        $tgl_catat_sql = sql_nullable_val($d['tanggal_lapor']);
+        $tgl_ggn_sql = "'" . mysql_real_escape_string($d['tanggal_padam']) . "'";
         $tgl_nyala_sql = sql_nullable_val($d['tanggal_nyala']);
-        $jml_sql = ($d['jml_plgn_termarking'] === null) ? 'NULL' : (int)$d['jml_plgn_termarking'];
-        $lapor_sql = sql_nullable_val($d['lapor']);
-        $ket_sql = sql_nullable_val($d['keterangan']);
+        $status_sql = sql_nullable_val($d['status']);
         $durasi_sql = sql_nullable_val($d['durasi']);
-        $jarak_sql = sql_nullable_val($d['jarak_m']);
-        $waktu_konf_sql = sql_nullable_val($d['waktu_konfirmasi']);
+        $jml_plgn_sql = ($d['jml_plgn'] === null) ? 'NULL' : (int)$d['jml_plgn'];
+        $jml_x_sql = sql_nullable_val($d['jml_x_plgn_padam']);
+        $jml_tm_sql = ($d['jml_plgn_termarking'] === null) ? 'NULL' : (int)$d['jml_plgn_termarking'];
+        $ampere_sql = sql_nullable_val($d['ampere']);
+        $weather_sql = sql_nullable_val($d['weather']);
 
         $update_sql = "UPDATE data_monitoring_all SET
             no_lapor = $no_lapor_sql,
             prioritas = $prioritas_sql,
-            sumber_media = $sumber_sql,
-            tipe_laporan = $tipe_sql,
-            klasifikasi = $klasifikasi_sql,
-            nama = $nama_sql,
-            status = $status_sql,
-            alamat_pelapor = $alamat_sql,
-            lokasi = $lokasi_sql,
+            up3 = $up3_sql,
+            ulp = $ulp_sql,
             posko = $posko_sql,
-            no_telepon = $telp_sql,
-            deskripsi = $deskripsi_sql,
-            penyebab = $penyebab_sql,
-            tanggal_lapor = $tgl_lapor_sql,
-            tanggal_padam = $tgl_padam_sql,
+            perkiraan_area_padam = $area_sql,
+            estimasi_padam = $estimasi_sql,
+            titik_gangguan = $titik_sql,
+            no_tiang = $tiang_sql,
+            nama_aset = $aset_sql,
+            tanggal_lapor = $tgl_catat_sql,
+            tanggal_padam = $tgl_ggn_sql,
             tanggal_nyala = $tgl_nyala_sql,
-            jml_plgn_termarking = $jml_sql,
-            lapor = $lapor_sql,
-            keterangan = $ket_sql,
+            status = $status_sql,
             durasi = $durasi_sql,
-            jarak_m = $jarak_sql,
-            waktu_konfirmasi = $waktu_konf_sql
+            jml_plgn = $jml_plgn_sql,
+            jml_x_plgn_padam = $jml_x_sql,
+            jml_plgn_termarking = $jml_tm_sql,
+            ampere = $ampere_sql,
+            weather = $weather_sql
             WHERE id = $id_edit";
         $res_upd = mysql_query($update_sql);
         if (!$res_upd) {
@@ -134,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         Swal.fire({
             icon: '<?php echo $res_upd ? "success" : "error"; ?>',
             title: '<?php echo $res_upd ? "Berhasil" : "Gagal"; ?>',
-            text: '<?php echo $res_upd ? "Data Monitoring All berhasil diperbarui!" : ("Gagal memperbarui data: " . addslashes($err_msg)); ?>',
+            text: '<?php echo $res_upd ? "Data Monitoring ALL APKT berhasil diperbarui!" : ("Gagal memperbarui data: " . addslashes($err_msg)); ?>',
             confirmButtonColor: '#242c6d'
         }).then(() => {
             window.location.href = '<?php echo $redirect_url; ?>';
@@ -147,38 +143,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Datalist referensi untuk Modal Edit
-$posko_list = [];
-$qu = @mysql_query("SELECT DISTINCT uraian FROM kodeunit WHERE uraian != '' ORDER BY kodeunit ASC");
-if ($qu) {
-    while ($ru = @mysql_fetch_assoc($qu)) {
-        $posko_name = (stripos($ru['uraian'], 'POSKO') === 0) ? $ru['uraian'] : ('POSKO ' . $ru['uraian']);
-        if (!in_array($posko_name, $posko_list, true)) {
-            $posko_list[] = $posko_name;
-        }
+$up3_list = ['UP3 PONOROGO'];
+$q_up3 = @mysql_query("SELECT DISTINCT up3 FROM data_monitoring_all WHERE up3 IS NOT NULL AND up3 != '' ORDER BY up3 ASC");
+if ($q_up3) {
+    while ($r = @mysql_fetch_assoc($q_up3)) {
+        if (!in_array($r['up3'], $up3_list, true)) $up3_list[] = $r['up3'];
     }
 }
-$qp = @mysql_query("SELECT DISTINCT posko FROM data_monitoring_all WHERE posko IS NOT NULL AND posko != '' ORDER BY posko ASC LIMIT 100");
-if ($qp) {
-    while ($rp = @mysql_fetch_assoc($qp)) {
-        if (!in_array($rp['posko'], $posko_list, true)) {
-            $posko_list[] = $rp['posko'];
-        }
+
+$ulp_list = ['ULP PONOROGO', 'ULP TRENGGALEK', 'ULP PACITAN', 'ULP BALONG'];
+$q_ulp = @mysql_query("SELECT DISTINCT COALESCE(NULLIF(ulp, ''), posko) AS ulp_val FROM data_monitoring_all WHERE COALESCE(NULLIF(ulp, ''), posko) != '' ORDER BY ulp_val ASC");
+if ($q_ulp) {
+    while ($r = @mysql_fetch_assoc($q_ulp)) {
+        if (!in_array($r['ulp_val'], $ulp_list, true)) $ulp_list[] = $r['ulp_val'];
     }
 }
 
 $prioritas_list = ['Normal', 'Urgent', 'Hard Complaint'];
-$sumber_list = ['Call PLN 123', 'PLN Mobile', 'Live Chat PLN Mobile', 'Instagram', 'Facebook', 'Twitter', 'Email'];
-$tipe_list = ['Kabel SR/JTR', 'Gardu/Trafo/kWh Meter/MCB', 'Kebutuhan listrik alat medis dll', 'Laporan berulang', 'Pelanggan marah'];
-$status_list = [
-    'Lapor', 'Lapor (Kwh Periksa)', 'Lapor (Lapor Ulang)', 'Lapor (Cancel WO)',
-    'Penugasan Regu', 'Dalam Perjalanan', 'Dalam Pengerjaan', 'Menunggu Konfirmasi',
-    'Selesai', 'Selesai(GANGGUAN SISTEM)', 'Selesai(PEMADAMAN MELUAS)', 'Selesai(PEMADAMAN TERENCANA)', 'Dibatalkan'
-];
-$penyebab_list = [
-    'Dalam Investigasi', 'Overload', 'Pohon', 'Binatang', 'Benda Asing',
-    'Sambungan Kendor / Loss Kontak', 'Korosif / Penggaraman',
-    'Kesalahan Pemasangan', 'Kesalahan Procedure', 'Lifetime', 'Kegagalan Peralatan Proteksi Petir'
-];
+$status_list = ['SELESAI', 'DALAM PENGERJAAN', 'DALAM PERJALANAN', 'PENUGASAN REGU', 'LAPOR', 'DIBATALKAN'];
+$weather_list = ['Hujan', 'Cerah', 'Mendung', 'Berawan', 'Hujan Angin', 'Petir'];
 
 // Parsing parameter filter
 $tglawal_post = isset($_POST['tglawal']) ? trim($_POST['tglawal']) : '';
@@ -206,18 +189,18 @@ $get_akhir = isset($_GET['akhir']) ? trim($_GET['akhir']) : '';
 $current_awal = ($gabungawal !== '') ? $gabungawal : $get_awal;
 $current_akhir = ($gabungakhir !== '') ? $gabungakhir : $get_akhir;
 
-$filter_posko = isset($_POST['posko']) ? trim($_POST['posko']) : (isset($_GET['posko']) ? trim($_GET['posko']) : 'ALL');
+$filter_ulp = isset($_POST['ulp']) ? trim($_POST['ulp']) : (isset($_POST['posko']) ? trim($_POST['posko']) : (isset($_GET['ulp']) ? trim($_GET['ulp']) : (isset($_GET['posko']) ? trim($_GET['posko']) : 'ALL')));
 $filter_status = isset($_POST['status_filter']) ? trim($_POST['status_filter']) : (isset($_GET['status_filter']) ? trim($_GET['status_filter']) : 'ALL');
 
 $conditions = [];
 if ($current_awal !== '' && $current_akhir !== '') {
     $aw_esc = mysql_real_escape_string($current_awal);
     $ak_esc = mysql_real_escape_string($current_akhir);
-    $conditions[] = "DATE(tanggal_lapor) BETWEEN '$aw_esc' AND '$ak_esc'";
+    $conditions[] = "DATE(COALESCE(tanggal_padam, tanggal_lapor)) BETWEEN '$aw_esc' AND '$ak_esc'";
 }
-if ($filter_posko !== '' && $filter_posko !== 'ALL') {
-    $pk_esc = mysql_real_escape_string($filter_posko);
-    $conditions[] = "posko = '$pk_esc'";
+if ($filter_ulp !== '' && $filter_ulp !== 'ALL') {
+    $u_esc = mysql_real_escape_string($filter_ulp);
+    $conditions[] = "(ulp = '$u_esc' OR posko = '$u_esc')";
 }
 if ($filter_status !== '' && $filter_status !== 'ALL') {
     if ($filter_status === '__SELESAI__') {
@@ -231,7 +214,7 @@ if ($filter_status !== '' && $filter_status !== 'ALL') {
 }
 
 $where_sql = count($conditions) > 0 ? ('WHERE ' . implode(' AND ', $conditions)) : '';
-$query = "SELECT * FROM data_monitoring_all $where_sql ORDER BY tanggal_lapor DESC, id DESC";
+$query = "SELECT * FROM data_monitoring_all $where_sql ORDER BY COALESCE(tanggal_padam, tanggal_lapor) DESC, id DESC";
 $hasil = @mysql_query($query);
 
 $all_rows_data = [];
@@ -239,14 +222,19 @@ $rows_list = [];
 $sum_total = 0;
 $sum_proses = 0;
 $sum_selesai = 0;
+$sum_plgn = 0;
 $sum_termarking = 0;
 
 if ($hasil) {
     while ($row = mysql_fetch_assoc($hasil)) {
         $id = (int)$row['id'];
-        $st_upper = strtoupper(trim((string)$row['status']));
+        $st_upper = strtoupper(trim((string)($row['status'] ?? '')));
         $is_selesai = (strpos($st_upper, 'SELESAI') === 0);
         $is_batal = ($st_upper === 'DIBATALKAN');
+
+        if (empty($row['ulp']) && !empty($row['posko'])) {
+            $row['ulp'] = $row['posko'];
+        }
 
         $rows_list[] = $row;
         $all_rows_data[$id] = $row;
@@ -257,6 +245,7 @@ if ($hasil) {
         } elseif (!$is_batal) {
             $sum_proses++;
         }
+        $sum_plgn += (int)($row['jml_plgn'] ?? 0);
         $sum_termarking += (int)($row['jml_plgn_termarking'] ?? 0);
     }
 }
@@ -267,7 +256,7 @@ function fmt_dt_rekap($dt) {
     return $ts ? date('d/m/Y H:i:s', $ts) : $dt;
 }
 
-function short_txt_rekap($txt, $limit = 35) {
+function short_txt_rekap($txt, $limit = 32) {
     $s = trim((string)$txt);
     if ($s === '') return '-';
     return (strlen($s) > $limit) ? (substr($s, 0, $limit) . '...') : $s;
@@ -277,7 +266,7 @@ function short_txt_rekap($txt, $limit = 35) {
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Daftar Rekap Monitoring All</title>
+  <title>Daftar Rekap Monitoring ALL APKT</title>
 
   <style>
     body {
@@ -376,20 +365,6 @@ function short_txt_rekap($txt, $limit = 35) {
       padding: 4px 8px;
       border-radius: 10px;
     }
-    .badge-prio-urgent {
-      background-color: #dc2626;
-      color: #fff;
-      font-size: 10px;
-      padding: 3px 7px;
-      border-radius: 8px;
-    }
-    .badge-prio-normal {
-      background-color: #0284c7;
-      color: #fff;
-      font-size: 10px;
-      padding: 3px 7px;
-      border-radius: 8px;
-    }
     .btn-action-group {
       display: inline-flex;
       gap: 4px;
@@ -441,7 +416,7 @@ function short_txt_rekap($txt, $limit = 35) {
       text-transform: uppercase;
     }
     .view-field-value {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #0f172a;
       font-weight: 600;
       word-break: break-word;
@@ -450,7 +425,6 @@ function short_txt_rekap($txt, $limit = 35) {
       font-size: 11px;
       font-weight: 700;
       color: #475569;
-      text-transform: uppercase;
       margin-bottom: 3px;
     }
     #editModal .modal-dialog,
@@ -499,20 +473,17 @@ function short_txt_rekap($txt, $limit = 35) {
 <datalist id="listPrioritas">
   <?php foreach ($prioritas_list as $p): ?><option value="<?php echo htmlspecialchars($p); ?>"></option><?php endforeach; ?>
 </datalist>
-<datalist id="listSumberMedia">
-  <?php foreach ($sumber_list as $s): ?><option value="<?php echo htmlspecialchars($s); ?>"></option><?php endforeach; ?>
+<datalist id="listUp3">
+  <?php foreach ($up3_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
 </datalist>
-<datalist id="listTipeLaporan">
-  <?php foreach ($tipe_list as $t): ?><option value="<?php echo htmlspecialchars($t); ?>"></option><?php endforeach; ?>
+<datalist id="listUlp">
+  <?php foreach ($ulp_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
 </datalist>
 <datalist id="listStatusMa">
   <?php foreach ($status_list as $st): ?><option value="<?php echo htmlspecialchars($st); ?>"></option><?php endforeach; ?>
 </datalist>
-<datalist id="listPosko">
-  <?php foreach ($posko_list as $pk): ?><option value="<?php echo htmlspecialchars($pk); ?>"></option><?php endforeach; ?>
-</datalist>
-<datalist id="listPenyebab">
-  <?php foreach ($penyebab_list as $py): ?><option value="<?php echo htmlspecialchars($py); ?>"></option><?php endforeach; ?>
+<datalist id="listWeather">
+  <?php foreach ($weather_list as $w): ?><option value="<?php echo htmlspecialchars($w); ?>"></option><?php endforeach; ?>
 </datalist>
 
 <div id="content-wrapper">
@@ -522,16 +493,19 @@ function short_txt_rekap($txt, $limit = 35) {
       <!-- Ringkasan Cepat Hasil Filter -->
       <div class="summary-strip">
         <span class="summary-pill pill-total">
-          <i class="fa fa-database text-primary"></i> Total Laporan: <b><?php echo number_format($sum_total); ?></b>
+          <i class="fa fa-database text-primary"></i> Total Gangguan TM: <b><?php echo number_format($sum_total); ?></b>
         </span>
         <span class="summary-pill pill-proses">
-          <i class="fa fa-spinner text-warning"></i> Dalam Proses / Lapor: <b><?php echo number_format($sum_proses); ?></b>
+          <i class="fa fa-spinner text-warning"></i> Dalam Proses: <b><?php echo number_format($sum_proses); ?></b>
         </span>
         <span class="summary-pill pill-selesai">
           <i class="fa fa-check-circle text-success"></i> Selesai: <b><?php echo number_format($sum_selesai); ?></b>
         </span>
         <span class="summary-pill pill-plg">
-          <i class="fa fa-users text-info"></i> Jml Plgn Termarking: <b><?php echo number_format($sum_termarking); ?></b>
+          <i class="fa fa-users text-info"></i> Total Jml Plgn: <b><?php echo number_format($sum_plgn); ?></b>
+        </span>
+        <span class="summary-pill pill-plg">
+          <i class="fa fa-user-tag text-primary"></i> Termarking: <b><?php echo number_format($sum_termarking); ?></b>
         </span>
       </div>
 
@@ -540,28 +514,25 @@ function short_txt_rekap($txt, $limit = 35) {
           <thead>
             <tr>
               <th>No</th>
-              <th>No. Lapor</th>
+              <th>No. Gangguan TM</th>
               <th>Prioritas</th>
-              <th>Sumber Media</th>
-              <th>Tipe Laporan</th>
-              <th>Klasifikasi</th>
-              <th>Nama</th>
-              <th>Status</th>
-              <th>Alamat Pelapor</th>
-              <th>Lokasi</th>
-              <th>Posko</th>
-              <th>No. Telepon</th>
-              <th>Deskripsi</th>
-              <th>Penyebab</th>
-              <th>Tanggal Lapor</th>
-              <th>Tanggal Padam</th>
+              <th>Unit Pelaksana Pelayanan Pelanggan</th>
+              <th>Unit Layanan Pelanggan</th>
+              <th>Perkiraan Area Padam</th>
+              <th>Estimasi Padam</th>
+              <th>Titik Gangguan</th>
+              <th>No. Tiang</th>
+              <th>Nama Aset</th>
+              <th>Tgl Catat</th>
+              <th>Tgl Gangguan</th>
               <th>Tanggal Nyala</th>
-              <th>Jml Plgn Termarking</th>
-              <th>Lapor</th>
-              <th>Keterangan</th>
+              <th>Status</th>
               <th>Durasi</th>
-              <th>Jarak (M)</th>
-              <th>Waktu Konfirmasi</th>
+              <th>Jml Plgn</th>
+              <th>Jml X Plgn Padam</th>
+              <th>Jml Plgn Termarking</th>
+              <th>Ampere</th>
+              <th>Weather</th>
               <th>Act</th>
             </tr>
           </thead>
@@ -580,31 +551,24 @@ function short_txt_rekap($txt, $limit = 35) {
                     $st_badge_cls = 'badge-st-proses';
                 }
 
-                $prio_val = trim((string)($row['prioritas'] ?? ''));
-                $prio_up = strtoupper($prio_val);
-                $is_urgent = (strpos($prio_up, 'URGENT') !== false || strpos($prio_up, 'HARD') !== false);
-
-                $alamat_full = trim((string)($row['alamat_pelapor'] ?? ''));
-                $lokasi_full = trim((string)($row['lokasi'] ?? ''));
-                $desk_full = trim((string)($row['deskripsi'] ?? ''));
-                $ket_full = trim((string)($row['keterangan'] ?? ''));
+                $area_full = trim((string)($row['perkiraan_area_padam'] ?? ''));
+                $titik_full = trim((string)($row['titik_gangguan'] ?? ''));
+                $aset_full = trim((string)($row['nama_aset'] ?? ''));
             ?>
             <tr>
               <td align="center"><?php echo $no++; ?></td>
-              <td><?php echo htmlspecialchars($row['no_lapor']); ?></td>
-              <td>
-                <?php if ($prio_val !== ''): ?>
-                  <span class="badge <?php echo $is_urgent ? 'badge-prio-urgent' : 'badge-prio-normal'; ?>">
-                    <?php echo htmlspecialchars($prio_val); ?>
-                  </span>
-                <?php else: ?>
-                  -
-                <?php endif; ?>
-              </td>
-              <td><?php echo htmlspecialchars($row['sumber_media'] ?: '-'); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['tipe_laporan'] ?: '-'); ?></td>
-              <td><?php echo htmlspecialchars($row['klasifikasi'] ?: '-'); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['nama'] ?: '-'); ?></td>
+              <td><b><?php echo htmlspecialchars($row['no_lapor']); ?></b></td>
+              <td><?php echo htmlspecialchars(($row['prioritas'] ?? '') !== '' ? $row['prioritas'] : '-'); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(($row['up3'] ?? '') !== '' ? $row['up3'] : '-'); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(($row['ulp'] ?? '') !== '' ? $row['ulp'] : '-'); ?></td>
+              <td class="text-start-col" title="<?php echo htmlspecialchars($area_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($area_full)); ?></td>
+              <td><?php echo htmlspecialchars(($row['estimasi_padam'] ?? '') !== '' ? $row['estimasi_padam'] : '-'); ?></td>
+              <td class="text-start-col" title="<?php echo htmlspecialchars($titik_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($titik_full)); ?></td>
+              <td><?php echo htmlspecialchars(($row['no_tiang'] ?? '') !== '' ? $row['no_tiang'] : '-'); ?></td>
+              <td class="text-start-col" title="<?php echo htmlspecialchars($aset_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($aset_full)); ?></td>
+              <td data-order="<?php echo htmlspecialchars($row['tanggal_lapor'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_lapor'])); ?></td>
+              <td data-order="<?php echo htmlspecialchars($row['tanggal_padam'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_padam'])); ?></td>
+              <td data-order="<?php echo htmlspecialchars($row['tanggal_nyala'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_nyala'])); ?></td>
               <td>
                 <?php if ($st_val !== ''): ?>
                   <span class="badge <?php echo $st_badge_cls; ?>"><?php echo htmlspecialchars($st_val); ?></span>
@@ -612,27 +576,18 @@ function short_txt_rekap($txt, $limit = 35) {
                   -
                 <?php endif; ?>
               </td>
-              <td class="text-start-col" title="<?php echo htmlspecialchars($alamat_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($alamat_full)); ?></td>
-              <td class="text-start-col" title="<?php echo htmlspecialchars($lokasi_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($lokasi_full)); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['posko'] ?: '-'); ?></td>
-              <td><?php echo htmlspecialchars($row['no_telepon'] ?: '-'); ?></td>
-              <td class="text-start-col" title="<?php echo htmlspecialchars($desk_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($desk_full)); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['penyebab'] ?: '-'); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_lapor'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_lapor'])); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_padam'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_padam'])); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_nyala'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_nyala'])); ?></td>
+              <td><?php echo htmlspecialchars(($row['durasi'] ?? '') !== '' ? $row['durasi'] : '-'); ?></td>
+              <td><?php echo ($row['jml_plgn'] !== null && $row['jml_plgn'] !== '') ? number_format((int)$row['jml_plgn']) : '-'; ?></td>
+              <td><?php echo htmlspecialchars(($row['jml_x_plgn_padam'] ?? '') !== '' ? $row['jml_x_plgn_padam'] : '-'); ?></td>
               <td><?php echo ($row['jml_plgn_termarking'] !== null && $row['jml_plgn_termarking'] !== '') ? number_format((int)$row['jml_plgn_termarking']) : '-'; ?></td>
-              <td><?php echo htmlspecialchars($row['lapor'] ?: '-'); ?></td>
-              <td class="text-start-col" title="<?php echo htmlspecialchars($ket_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($ket_full)); ?></td>
-              <td><?php echo htmlspecialchars($row['durasi'] ?: '-'); ?></td>
-              <td><?php echo htmlspecialchars($row['jarak_m'] ?: '-'); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['waktu_konfirmasi'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['waktu_konfirmasi'])); ?></td>
+              <td><?php echo htmlspecialchars(($row['ampere'] ?? '') !== '' ? $row['ampere'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(($row['weather'] ?? '') !== '' ? $row['weather'] : '-'); ?></td>
               <td>
                 <div class="btn-action-group">
-                  <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail Laporan">
+                  <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail">
                     <i class="fa fa-eye"></i> View
                   </button>
-                  <button type="button" class="btn btn-sm btn-warning text-dark btn-edit" data-id="<?php echo $id; ?>" title="Edit / Koreksi Laporan">
+                  <button type="button" class="btn btn-sm btn-warning text-dark btn-edit" data-id="<?php echo $id; ?>" title="Edit Data">
                     <i class="fa fa-edit"></i> Edit
                   </button>
                   <form method="POST" action="" style="display:inline;" class="form-delete-ma">
@@ -640,9 +595,9 @@ function short_txt_rekap($txt, $limit = 35) {
                     <input type="hidden" name="id_hapus" value="<?php echo $id; ?>">
                     <input type="hidden" name="awal" value="<?php echo htmlspecialchars($current_awal); ?>">
                     <input type="hidden" name="akhir" value="<?php echo htmlspecialchars($current_akhir); ?>">
-                    <input type="hidden" name="posko" value="<?php echo htmlspecialchars($filter_posko); ?>">
+                    <input type="hidden" name="ulp" value="<?php echo htmlspecialchars($filter_ulp); ?>">
                     <input type="hidden" name="status_filter" value="<?php echo htmlspecialchars($filter_status); ?>">
-                    <button type="button" class="btn btn-sm btn-danger btn-delete" title="Hapus Laporan">
+                    <button type="button" class="btn btn-sm btn-danger btn-delete" title="Hapus Data">
                       <i class="fa fa-trash"></i> Hapus
                     </button>
                   </form>
@@ -656,114 +611,102 @@ function short_txt_rekap($txt, $limit = 35) {
     </div>
   </div>
 
-  <!-- Modal View Detail Monitoring All -->
+  <!-- Modal View Detail Monitoring ALL APKT -->
   <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
       <div class="modal-content">
         <div class="modal-header modal-header-custom">
           <h5 class="modal-title fs-6 fw-bold" id="viewModalLabel">
-            <i class="fa fa-file-alt me-2"></i>Detail Laporan Monitoring All - Gangguan
+            <i class="fa fa-file-alt me-2"></i>Detail Monitoring ALL APKT
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-            <span class="badge bg-dark fs-6 px-3 py-2" id="view_badge_nolapor">-</span>
+            <span class="badge bg-dark fs-6 px-3 py-2" id="view_badge_noggn">-</span>
             <span class="badge px-3 py-2" id="view_badge_status">-</span>
-            <span class="badge px-3 py-2" id="view_badge_prioritas">-</span>
             <span class="badge bg-primary px-3 py-2" id="view_badge_durasi">-</span>
+            <span class="badge bg-info text-dark px-3 py-2" id="view_badge_weather">-</span>
           </div>
 
           <div class="view-card-section">
-            <div class="view-card-title"><i class="fa fa-user"></i> Informasi Pelapor & Posko</div>
+            <div class="view-card-title"><i class="fa fa-building"></i> Unit & Area Padam</div>
             <div class="row g-3">
               <div class="col-md-3">
-                <div class="view-field-label">Nama Pelapor</div>
-                <div class="view-field-value" id="view_nama">-</div>
-              </div>
-              <div class="col-md-3">
-                <div class="view-field-label">No. Telepon</div>
-                <div class="view-field-value" id="view_telepon">-</div>
-              </div>
-              <div class="col-md-3">
-                <div class="view-field-label">Posko</div>
-                <div class="view-field-value" id="view_posko">-</div>
-              </div>
-              <div class="col-md-3">
-                <div class="view-field-label">Sumber Media</div>
-                <div class="view-field-value" id="view_sumber">-</div>
+                <div class="view-field-label">Prioritas</div>
+                <div class="view-field-value" id="view_prioritas">-</div>
               </div>
               <div class="col-md-4">
-                <div class="view-field-label">Tipe Laporan</div>
-                <div class="view-field-value" id="view_tipe">-</div>
+                <div class="view-field-label">Unit Pelaksana Pelayanan Pelanggan</div>
+                <div class="view-field-value" id="view_up3">-</div>
+              </div>
+              <div class="col-md-3">
+                <div class="view-field-label">Unit Layanan Pelanggan</div>
+                <div class="view-field-value" id="view_ulp">-</div>
+              </div>
+              <div class="col-md-2">
+                <div class="view-field-label">No. Tiang</div>
+                <div class="view-field-value" id="view_no_tiang">-</div>
+              </div>
+              <div class="col-md-8">
+                <div class="view-field-label">Perkiraan Area Padam</div>
+                <div class="view-field-value" id="view_area">-</div>
               </div>
               <div class="col-md-4">
-                <div class="view-field-label">Klasifikasi</div>
-                <div class="view-field-value" id="view_klasifikasi">-</div>
-              </div>
-              <div class="col-md-4">
-                <div class="view-field-label">Lapor Ulang</div>
-                <div class="view-field-value" id="view_lapor">-</div>
-              </div>
-              <div class="col-md-6">
-                <div class="view-field-label">Alamat Pelapor</div>
-                <div class="view-field-value" id="view_alamat">-</div>
-              </div>
-              <div class="col-md-6">
-                <div class="view-field-label">Lokasi</div>
-                <div class="view-field-value" id="view_lokasi">-</div>
+                <div class="view-field-label">Estimasi Padam</div>
+                <div class="view-field-value" id="view_estimasi">-</div>
               </div>
             </div>
           </div>
 
           <div class="view-card-section">
-            <div class="view-card-title"><i class="fa fa-clock"></i> Kronologi Waktu & Parameter Penanganan</div>
+            <div class="view-card-title"><i class="fa fa-clock"></i> Waktu & Parameter Pelanggan</div>
             <div class="row g-3">
               <div class="col-md-3">
-                <div class="view-field-label">Tanggal Lapor</div>
-                <div class="view-field-value" id="view_tgl_lapor">-</div>
+                <div class="view-field-label">Tgl Catat</div>
+                <div class="view-field-value" id="view_tgl_catat">-</div>
               </div>
               <div class="col-md-3">
-                <div class="view-field-label">Tanggal Padam</div>
-                <div class="view-field-value" id="view_tgl_padam">-</div>
+                <div class="view-field-label">Tgl Gangguan</div>
+                <div class="view-field-value" id="view_tgl_gangguan">-</div>
               </div>
               <div class="col-md-3">
                 <div class="view-field-label">Tanggal Nyala</div>
                 <div class="view-field-value" id="view_tgl_nyala">-</div>
               </div>
               <div class="col-md-3">
-                <div class="view-field-label">Waktu Konfirmasi</div>
-                <div class="view-field-value" id="view_waktu_konf">-</div>
+                <div class="view-field-label">Durasi</div>
+                <div class="view-field-value" id="view_durasi">-</div>
               </div>
-              <div class="col-md-4">
-                <div class="view-field-label">Durasi Penanganan</div>
-                <div class="view-field-value" id="view_durasi_val">-</div>
-              </div>
-              <div class="col-md-4">
-                <div class="view-field-label">Jml Plgn Termarking</div>
+              <div class="col-md-3">
+                <div class="view-field-label">Jml Plgn</div>
                 <div class="view-field-value" id="view_jml_plgn">-</div>
               </div>
-              <div class="col-md-4">
-                <div class="view-field-label">Jarak (Meter)</div>
-                <div class="view-field-value" id="view_jarak">-</div>
+              <div class="col-md-3">
+                <div class="view-field-label">Jml X Plgn Padam</div>
+                <div class="view-field-value" id="view_jml_x">-</div>
+              </div>
+              <div class="col-md-3">
+                <div class="view-field-label">Jml Plgn Termarking</div>
+                <div class="view-field-value" id="view_jml_tm">-</div>
+              </div>
+              <div class="col-md-3">
+                <div class="view-field-label">Ampere</div>
+                <div class="view-field-value" id="view_ampere">-</div>
               </div>
             </div>
           </div>
 
           <div class="view-card-section mb-0">
-            <div class="view-card-title"><i class="fa fa-clipboard-list"></i> Penyebab, Deskripsi, & Keterangan</div>
+            <div class="view-card-title"><i class="fa fa-bolt"></i> Titik Gangguan & Nama Aset</div>
             <div class="row g-3">
-              <div class="col-md-4">
-                <div class="view-field-label">Penyebab</div>
-                <div class="view-field-value" id="view_penyebab">-</div>
-              </div>
-              <div class="col-md-8">
-                <div class="view-field-label">Deskripsi Keluhan / Gangguan</div>
-                <div class="view-field-value" id="view_deskripsi">-</div>
+              <div class="col-12">
+                <div class="view-field-label">Titik Gangguan</div>
+                <div class="view-field-value" id="view_titik" style="max-height:110px; overflow-y:auto;">-</div>
               </div>
               <div class="col-12">
-                <div class="view-field-label">Keterangan Tambahan</div>
-                <div class="view-field-value" id="view_keterangan">-</div>
+                <div class="view-field-label">Nama Aset</div>
+                <div class="view-field-value" id="view_aset" style="max-height:110px; overflow-y:auto;">-</div>
               </div>
             </div>
           </div>
@@ -778,7 +721,7 @@ function short_txt_rekap($txt, $limit = 35) {
     </div>
   </div>
 
-  <!-- Modal Edit Monitoring All -->
+  <!-- Modal Edit Monitoring ALL APKT -->
   <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
       <div class="modal-content">
@@ -787,119 +730,114 @@ function short_txt_rekap($txt, $limit = 35) {
           <input type="hidden" name="id" id="edit_id">
           <input type="hidden" name="redirect_awal" value="<?php echo htmlspecialchars($current_awal); ?>">
           <input type="hidden" name="redirect_akhir" value="<?php echo htmlspecialchars($current_akhir); ?>">
-          <input type="hidden" name="redirect_posko" value="<?php echo htmlspecialchars($filter_posko); ?>">
+          <input type="hidden" name="redirect_ulp" value="<?php echo htmlspecialchars($filter_ulp); ?>">
           <input type="hidden" name="redirect_status" value="<?php echo htmlspecialchars($filter_status); ?>">
 
           <div class="modal-header modal-header-custom">
             <h5 class="modal-title fs-6 fw-bold" id="editModalLabel">
-              <i class="fa fa-edit me-2"></i>Edit Data Rekap Monitoring All
+              <i class="fa fa-edit me-2"></i>Edit Data Monitoring ALL APKT
             </h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <div class="row g-2 mb-2">
               <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">No. Lapor <span class="text-danger">*</span></label>
-                <input type="text" id="edit_no_lapor" name="no_lapor" class="form-control form-control-sm" required>
+                <label class="form-label form-label-ma">No. Gangguan TM <span class="text-danger">*</span></label>
+                <input type="text" id="edit_no_gangguan_tm" name="no_gangguan_tm" class="form-control form-control-sm" required>
               </div>
               <div class="col-md-2 col-sm-6">
                 <label class="form-label form-label-ma">Prioritas</label>
                 <input type="text" id="edit_prioritas" name="prioritas" list="listPrioritas" class="form-control form-control-sm">
               </div>
+              <div class="col-md-4 col-sm-6">
+                <label class="form-label form-label-ma">Unit Pelaksana Pelayanan Pelanggan</label>
+                <input type="text" id="edit_up3" name="up3" list="listUp3" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label form-label-ma">Unit Layanan Pelanggan</label>
+                <select id="edit_ulp" name="ulp" class="form-select form-select-sm">
+                  <option value="">-- Pilih ULP --</option>
+                  <?php foreach ($ulp_list as $u): ?>
+                    <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-md-4 col-sm-6">
+                <label class="form-label form-label-ma">Perkiraan Area Padam</label>
+                <input type="text" id="edit_perkiraan_area_padam" name="perkiraan_area_padam" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label form-label-ma">Estimasi Padam</label>
+                <input type="text" id="edit_estimasi_padam" name="estimasi_padam" class="form-control form-control-sm">
+              </div>
               <div class="col-md-2 col-sm-6">
-                <label class="form-label form-label-ma">Sumber Media</label>
-                <input type="text" id="edit_sumber_media" name="sumber_media" list="listSumberMedia" class="form-control form-control-sm">
+                <label class="form-label form-label-ma">No. Tiang</label>
+                <input type="text" id="edit_no_tiang" name="no_tiang" class="form-control form-control-sm">
               </div>
               <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Tipe Laporan</label>
-                <input type="text" id="edit_tipe_laporan" name="tipe_laporan" list="listTipeLaporan" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-2 col-sm-6">
-                <label class="form-label form-label-ma">Klasifikasi</label>
-                <input type="text" id="edit_klasifikasi" name="klasifikasi" class="form-control form-control-sm">
-              </div>
-            </div>
-
-            <div class="row g-2 mb-2">
-              <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Nama</label>
-                <input type="text" id="edit_nama" name="nama" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Status</label>
-                <input type="text" id="edit_status" name="status" list="listStatusMa" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Posko</label>
-                <input type="text" id="edit_posko" name="posko" list="listPosko" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">No. Telepon</label>
-                <input type="text" id="edit_no_telepon" name="no_telepon" class="form-control form-control-sm">
+                <label class="form-label form-label-ma">Weather</label>
+                <input type="text" id="edit_weather" name="weather" list="listWeather" class="form-control form-control-sm">
               </div>
             </div>
 
             <div class="row g-2 mb-2">
               <div class="col-md-6">
-                <label class="form-label form-label-ma">Alamat Pelapor</label>
-                <textarea id="edit_alamat_pelapor" name="alamat_pelapor" rows="2" class="form-control form-control-sm"></textarea>
+                <label class="form-label form-label-ma">Titik Gangguan</label>
+                <textarea id="edit_titik_gangguan" name="titik_gangguan" rows="2" class="form-control form-control-sm"></textarea>
               </div>
               <div class="col-md-6">
-                <label class="form-label form-label-ma">Lokasi</label>
-                <textarea id="edit_lokasi" name="lokasi" rows="2" class="form-control form-control-sm"></textarea>
-              </div>
-            </div>
-
-            <div class="row g-2 mb-2">
-              <div class="col-md-6">
-                <label class="form-label form-label-ma">Deskripsi</label>
-                <textarea id="edit_deskripsi" name="deskripsi" rows="2" class="form-control form-control-sm"></textarea>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label form-label-ma">Penyebab</label>
-                <input type="text" id="edit_penyebab" name="penyebab" list="listPenyebab" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-3">
-                <label class="form-label form-label-ma">Lapor</label>
-                <input type="text" id="edit_lapor" name="lapor" class="form-control form-control-sm">
+                <label class="form-label form-label-ma">Nama Aset</label>
+                <textarea id="edit_nama_aset" name="nama_aset" rows="2" class="form-control form-control-sm"></textarea>
               </div>
             </div>
 
             <div class="row g-2 mb-2">
               <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Tanggal Lapor <span class="text-danger">*</span></label>
-                <input type="datetime-local" step="1" id="edit_tanggal_lapor" name="tanggal_lapor" class="form-control form-control-sm" required>
+                <label class="form-label form-label-ma">Tgl Catat</label>
+                <input type="datetime-local" step="1" id="edit_tgl_catat" name="tgl_catat" class="form-control form-control-sm">
               </div>
               <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Tanggal Padam</label>
-                <input type="datetime-local" step="1" id="edit_tanggal_padam" name="tanggal_padam" class="form-control form-control-sm">
+                <label class="form-label form-label-ma">Tgl Gangguan <span class="text-danger">*</span></label>
+                <input type="datetime-local" step="1" id="edit_tgl_gangguan" name="tgl_gangguan" class="form-control form-control-sm" required>
               </div>
               <div class="col-md-3 col-sm-6">
                 <label class="form-label form-label-ma">Tanggal Nyala</label>
                 <input type="datetime-local" step="1" id="edit_tanggal_nyala" name="tanggal_nyala" class="form-control form-control-sm">
               </div>
               <div class="col-md-3 col-sm-6">
-                <label class="form-label form-label-ma">Waktu Konfirmasi</label>
-                <input type="datetime-local" step="1" id="edit_waktu_konfirmasi" name="waktu_konfirmasi" class="form-control form-control-sm">
+                <label class="form-label form-label-ma">Status</label>
+                <select id="edit_status" name="status" class="form-select form-select-sm">
+                  <option value="">-- Pilih Status --</option>
+                  <?php foreach ($status_list as $st): ?>
+                    <option value="<?php echo htmlspecialchars($st); ?>"><?php echo htmlspecialchars($st); ?></option>
+                  <?php endforeach; ?>
+                </select>
               </div>
             </div>
 
             <div class="row g-2">
-              <div class="col-md-2 col-sm-4">
-                <label class="form-label form-label-ma">Jml Plgn Termarking</label>
-                <input type="number" min="0" id="edit_jml_plgn_termarking" name="jml_plgn_termarking" class="form-control form-control-sm">
-              </div>
-              <div class="col-md-2 col-sm-4">
+              <div class="col-md-2 col-sm-6">
                 <label class="form-label form-label-ma">Durasi</label>
                 <input type="text" id="edit_durasi" name="durasi" class="form-control form-control-sm" placeholder="0 - 00:00:00">
               </div>
-              <div class="col-md-2 col-sm-4">
-                <label class="form-label form-label-ma">Jarak (M)</label>
-                <input type="text" id="edit_jarak_m" name="jarak_m" class="form-control form-control-sm">
+              <div class="col-md-2 col-sm-6">
+                <label class="form-label form-label-ma">Jml Plgn</label>
+                <input type="number" min="0" id="edit_jml_plgn" name="jml_plgn" class="form-control form-control-sm">
               </div>
-              <div class="col-md-6">
-                <label class="form-label form-label-ma">Keterangan</label>
-                <input type="text" id="edit_keterangan" name="keterangan" class="form-control form-control-sm">
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label form-label-ma">Jml X Plgn Padam</label>
+                <input type="text" id="edit_jml_x_plgn_padam" name="jml_x_plgn_padam" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label form-label-ma">Jml Plgn Termarking</label>
+                <input type="number" min="0" id="edit_jml_plgn_termarking" name="jml_plgn_termarking" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2 col-sm-6">
+                <label class="form-label form-label-ma">Ampere</label>
+                <input type="text" id="edit_ampere" name="ampere" class="form-control form-control-sm">
               </div>
             </div>
           </div>
@@ -977,12 +915,12 @@ function short_txt_rekap($txt, $limit = 35) {
         buttons: [
           {
             extend: 'excelHtml5',
-            title: 'Rekap_Monitoring_All_Gangguan',
+            title: 'Monitoring_ALL_APKT',
             exportOptions: {
-              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
               format: {
                 body: function(data, row, column, node) {
-                  if (node && node.getAttribute && node.getAttribute('title') && (column === 8 || column === 9 || column === 12 || column === 19)) {
+                  if (node && node.getAttribute && node.getAttribute('title') && (column === 5 || column === 7 || column === 9)) {
                     var fullText = node.getAttribute('title');
                     if (fullText !== '') return fullText;
                   }
@@ -995,11 +933,11 @@ function short_txt_rekap($txt, $limit = 35) {
           },
           {
             extend: 'pdfHtml5',
-            title: 'Rekap Monitoring All - Gangguan',
+            title: 'Monitoring ALL APKT',
             orientation: 'landscape',
             pageSize: 'A4',
             exportOptions: {
-              columns: [0, 1, 2, 3, 6, 7, 10, 13, 14, 15, 16, 17, 20]
+              columns: [0, 1, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 19]
             },
             customize: function(doc) {
               doc.defaultStyle.fontSize = 7;
@@ -1008,9 +946,9 @@ function short_txt_rekap($txt, $limit = 35) {
           },
           {
             extend: 'print',
-            title: 'Rekap Monitoring All - Gangguan',
+            title: 'Monitoring ALL APKT',
             exportOptions: {
-              columns: [0, 1, 2, 3, 6, 7, 10, 13, 14, 15, 16, 17, 20]
+              columns: [0, 1, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 19]
             }
           }
         ],
@@ -1032,7 +970,7 @@ function short_txt_rekap($txt, $limit = 35) {
 
       // Auto hitung durasi pada Modal Edit
       function recalcEditDuration() {
-        const startStr = $('#edit_tanggal_padam').val() || $('#edit_tanggal_lapor').val();
+        const startStr = $('#edit_tgl_gangguan').val();
         const endStr = $('#edit_tanggal_nyala').val();
         if (!startStr || !endStr) return;
         const t1 = new Date(startStr);
@@ -1041,7 +979,7 @@ function short_txt_rekap($txt, $limit = 35) {
           $('#edit_durasi').val(formatDurationDaysHMS(t2.getTime() - t1.getTime()));
         }
       }
-      $('#edit_tanggal_lapor, #edit_tanggal_padam, #edit_tanggal_nyala').on('change', recalcEditDuration);
+      $('#edit_tgl_gangguan, #edit_tanggal_nyala').on('change', recalcEditDuration);
     });
 
     // View Modal
@@ -1056,42 +994,32 @@ function short_txt_rekap($txt, $limit = 35) {
       if (stUp.indexOf('SELESAI') === 0) stCls = 'badge-st-selesai';
       else if (stUp === 'DIBATALKAN') stCls = 'badge-st-batal';
 
-      const prioVal = (d.prioritas || 'Normal').trim();
-      const prioUp = prioVal.toUpperCase();
-      const isUrg = (prioUp.indexOf('URGENT') !== -1 || prioUp.indexOf('HARD') !== -1);
-
-      $('#view_badge_nolapor').text('No. Lapor: ' + (d.no_lapor || '-'));
+      $('#view_badge_noggn').text('No. Gangguan TM: ' + (d.no_lapor || '-'));
       $('#view_badge_status')
         .text(stVal)
         .removeClass('badge-st-selesai badge-st-proses badge-st-batal')
         .addClass(stCls);
-      $('#view_badge_prioritas')
-        .text('Prioritas: ' + prioVal)
-        .removeClass('badge-prio-urgent badge-prio-normal')
-        .addClass(isUrg ? 'badge-prio-urgent' : 'badge-prio-normal');
       $('#view_badge_durasi').text('Durasi: ' + (d.durasi || '-'));
+      $('#view_badge_weather').text('Weather: ' + (d.weather || '-'));
 
-      $('#view_nama').text(d.nama || '-');
-      $('#view_telepon').text(d.no_telepon || '-');
-      $('#view_posko').text(d.posko || '-');
-      $('#view_sumber').text(d.sumber_media || '-');
-      $('#view_tipe').text(d.tipe_laporan || '-');
-      $('#view_klasifikasi').text(d.klasifikasi || '-');
-      $('#view_lapor').text(d.lapor || '-');
-      $('#view_alamat').text(d.alamat_pelapor || '-');
-      $('#view_lokasi').text(d.lokasi || '-');
+      $('#view_prioritas').text(d.prioritas || '-');
+      $('#view_up3').text(d.up3 || '-');
+      $('#view_ulp').text(d.ulp || d.posko || '-');
+      $('#view_no_tiang').text(d.no_tiang || '-');
+      $('#view_area').text(d.perkiraan_area_padam || '-');
+      $('#view_estimasi').text(d.estimasi_padam || '-');
 
-      $('#view_tgl_lapor').text(formatDtDisplay(d.tanggal_lapor));
-      $('#view_tgl_padam').text(formatDtDisplay(d.tanggal_padam));
+      $('#view_tgl_catat').text(formatDtDisplay(d.tanggal_lapor));
+      $('#view_tgl_gangguan').text(formatDtDisplay(d.tanggal_padam));
       $('#view_tgl_nyala').text(formatDtDisplay(d.tanggal_nyala));
-      $('#view_waktu_konf').text(formatDtDisplay(d.waktu_konfirmasi));
-      $('#view_durasi_val').text(d.durasi || '-');
-      $('#view_jml_plgn').text((d.jml_plgn_termarking !== null && d.jml_plgn_termarking !== '') ? (d.jml_plgn_termarking + ' Pelanggan') : '-');
-      $('#view_jarak').text(d.jarak_m ? (d.jarak_m + ' M') : '-');
+      $('#view_durasi').text(d.durasi || '-');
+      $('#view_jml_plgn').text((d.jml_plgn !== null && d.jml_plgn !== '') ? d.jml_plgn : '-');
+      $('#view_jml_x').text(d.jml_x_plgn_padam || '-');
+      $('#view_jml_tm').text((d.jml_plgn_termarking !== null && d.jml_plgn_termarking !== '') ? d.jml_plgn_termarking : '-');
+      $('#view_ampere').text(d.ampere || '-');
 
-      $('#view_penyebab').text(d.penyebab || '-');
-      $('#view_deskripsi').text(d.deskripsi || '-');
-      $('#view_keterangan').text(d.keterangan || '-');
+      $('#view_titik').text(d.titik_gangguan || '-');
+      $('#view_aset').text(d.nama_aset || '-');
 
       $('#btnSwitchToEdit').data('id', id);
 
@@ -1100,33 +1028,45 @@ function short_txt_rekap($txt, $limit = 35) {
       scrollToModalInIframe();
     });
 
+    function setSelectVal($sel, val) {
+      const v = String(val || '').trim();
+      if (!v) { $sel.val(''); return; }
+      let matched = null;
+      $sel.find('option').each(function() {
+        if ($(this).val().toUpperCase() === v.toUpperCase()) { matched = $(this).val(); return false; }
+      });
+      if (matched !== null) {
+        $sel.val(matched);
+      } else {
+        $sel.append($('<option>', { value: v, text: v }));
+        $sel.val(v);
+      }
+    }
+
     function openEditModalById(id) {
       const d = maData[id];
       if (!d) return;
 
       $('#edit_id').val(d.id);
-      $('#edit_no_lapor').val(d.no_lapor || '');
+      $('#edit_no_gangguan_tm').val(d.no_lapor || '');
       $('#edit_prioritas').val(d.prioritas || '');
-      $('#edit_sumber_media').val(d.sumber_media || '');
-      $('#edit_tipe_laporan').val(d.tipe_laporan || '');
-      $('#edit_klasifikasi').val(d.klasifikasi || '');
-      $('#edit_nama').val(d.nama || '');
-      $('#edit_status').val(d.status || '');
-      $('#edit_posko').val(d.posko || '');
-      $('#edit_no_telepon').val(d.no_telepon || '');
-      $('#edit_alamat_pelapor').val(d.alamat_pelapor || '');
-      $('#edit_lokasi').val(d.lokasi || '');
-      $('#edit_deskripsi').val(d.deskripsi || '');
-      $('#edit_penyebab').val(d.penyebab || '');
-      $('#edit_lapor').val(d.lapor || '');
-      $('#edit_tanggal_lapor').val(toDatetimeLocalValue(d.tanggal_lapor));
-      $('#edit_tanggal_padam').val(toDatetimeLocalValue(d.tanggal_padam));
+      $('#edit_up3').val(d.up3 || '');
+      setSelectVal($('#edit_ulp'), d.ulp || d.posko || '');
+      $('#edit_perkiraan_area_padam').val(d.perkiraan_area_padam || '');
+      $('#edit_estimasi_padam').val(d.estimasi_padam || '');
+      $('#edit_titik_gangguan').val(d.titik_gangguan || '');
+      $('#edit_no_tiang').val(d.no_tiang || '');
+      $('#edit_nama_aset').val(d.nama_aset || '');
+      $('#edit_tgl_catat').val(toDatetimeLocalValue(d.tanggal_lapor));
+      $('#edit_tgl_gangguan').val(toDatetimeLocalValue(d.tanggal_padam));
       $('#edit_tanggal_nyala').val(toDatetimeLocalValue(d.tanggal_nyala));
-      $('#edit_waktu_konfirmasi').val(toDatetimeLocalValue(d.waktu_konfirmasi));
-      $('#edit_jml_plgn_termarking').val((d.jml_plgn_termarking !== null && d.jml_plgn_termarking !== undefined) ? d.jml_plgn_termarking : '');
+      setSelectVal($('#edit_status'), d.status || '');
       $('#edit_durasi').val(d.durasi || '');
-      $('#edit_jarak_m').val(d.jarak_m || '');
-      $('#edit_keterangan').val(d.keterangan || '');
+      $('#edit_jml_plgn').val((d.jml_plgn !== null && d.jml_plgn !== undefined) ? d.jml_plgn : '');
+      $('#edit_jml_x_plgn_padam').val(d.jml_x_plgn_padam || '');
+      $('#edit_jml_plgn_termarking').val((d.jml_plgn_termarking !== null && d.jml_plgn_termarking !== undefined) ? d.jml_plgn_termarking : '');
+      $('#edit_ampere').val(d.ampere || '');
+      $('#edit_weather').val(d.weather || '');
 
       var modal = new bootstrap.Modal(document.getElementById('editModal'));
       modal.show();
@@ -1151,8 +1091,8 @@ function short_txt_rekap($txt, $limit = 35) {
       e.preventDefault();
       const form = $(this).closest('form');
       Swal.fire({
-        title: 'Hapus data laporan ini?',
-        text: 'Data laporan Monitoring All yang dihapus tidak dapat dikembalikan!',
+        title: 'Hapus data ini?',
+        text: 'Data Monitoring ALL APKT yang dihapus tidak dapat dikembalikan!',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#d33',

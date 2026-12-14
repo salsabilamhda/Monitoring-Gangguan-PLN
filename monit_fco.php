@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
     $id_hapus = (int)$_POST['id_hapus'];
     $red_awal = isset($_POST['awal']) ? trim($_POST['awal']) : '';
     $red_akhir = isset($_POST['akhir']) ? trim($_POST['akhir']) : '';
-    $red_up3 = isset($_POST['up3']) ? trim($_POST['up3']) : 'ALL';
+    $red_ulp = isset($_POST['ulp']) ? trim($_POST['ulp']) : 'ALL';
     $red_status = isset($_POST['status_kode_j']) ? trim($_POST['status_kode_j']) : 'ALL';
 
     $res_del = false;
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
     $redirect_url = $_SERVER['PHP_SELF'] . '?' . http_build_query([
         'awal' => $red_awal,
         'akhir' => $red_akhir,
-        'up3' => $red_up3,
+        'ulp' => $red_ulp,
         'status_kode_j' => $red_status
     ]);
     ?>
@@ -51,13 +51,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
     $red_awal = isset($_POST['redirect_awal']) ? trim($_POST['redirect_awal']) : '';
     $red_akhir = isset($_POST['redirect_akhir']) ? trim($_POST['redirect_akhir']) : '';
-    $red_up3 = isset($_POST['redirect_up3']) ? trim($_POST['redirect_up3']) : 'ALL';
+    $red_ulp = isset($_POST['redirect_ulp']) ? trim($_POST['redirect_ulp']) : 'ALL';
     $red_status = isset($_POST['redirect_status']) ? trim($_POST['redirect_status']) : 'ALL';
 
     $redirect_url = $_SERVER['PHP_SELF'] . '?' . http_build_query([
         'awal' => $red_awal,
         'akhir' => $red_akhir,
-        'up3' => $red_up3,
+        'ulp' => $red_ulp,
         'status_kode_j' => $red_status
     ]);
 
@@ -66,37 +66,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
     if ($id_edit <= 0) {
         $err_msg = 'ID data FCO tidak valid.';
-    } elseif ($d['tanggal'] === '' || $d['up3'] === '' || $d['penyulang'] === '' || $d['fco_branch_trafo'] === '') {
-        $err_msg = 'Kolom Tanggal, UP3, Penyulang, dan FCO (Branch/Trafo) wajib diisi.';
+    } elseif ($d['tanggal'] === '' || $d['up3'] === '' || $d['ulp'] === '' || $d['penyulang'] === '') {
+        $err_msg = 'Kolom TANGGAL, UP3, ULP, dan PENYULANG wajib diisi.';
     } else {
         $kode_j_sql = sql_nullable_str($d['kode_j_apkt']);
         $tanggal_sql = "'" . mysql_real_escape_string($d['tanggal']) . "'";
         $up3_sql = "'" . mysql_real_escape_string($d['up3']) . "'";
+        $ulp_sql = "'" . mysql_real_escape_string($d['ulp']) . "'";
         $penyulang_sql = "'" . mysql_real_escape_string($d['penyulang']) . "'";
-        $fco_sql = "'" . mysql_real_escape_string($d['fco_branch_trafo']) . "'";
+        $fco_sql = sql_nullable_str($d['fco_branch_trafo']);
         $jam_gg_sql = sql_nullable_str($d['jam_gangguan']);
         $jam_norm_sql = sql_nullable_str($d['jam_normal']);
         $lama_sql = sql_nullable_str($d['lama_gguan']);
         $status_sql = sql_nullable_str($d['status_kode_j']);
-        $jml_pel = (int)$d['jumlah_pelanggan'];
+        $jml_pel_sql = ($d['jumlah_pelanggan'] === null) ? 'NULL' : (int)$d['jumlah_pelanggan'];
         $penyebab_sql = sql_nullable_str($d['keterangan_penyebab']);
         $tgl_entry_sql = sql_nullable_str($d['tanggal_entry_kode_j']);
         $ket_sql = sql_nullable_str($d['keterangan']);
+        $switching_sql = sql_nullable_str($d['switching']);
 
         $update_sql = "UPDATE data_fco SET
             kode_j_apkt = $kode_j_sql,
             tanggal = $tanggal_sql,
             up3 = $up3_sql,
+            ulp = $ulp_sql,
             penyulang = $penyulang_sql,
             fco_branch_trafo = $fco_sql,
             jam_gangguan = $jam_gg_sql,
             jam_normal = $jam_norm_sql,
             lama_gguan = $lama_sql,
             status_kode_j = $status_sql,
-            jumlah_pelanggan = $jml_pel,
+            jumlah_pelanggan = $jml_pel_sql,
             keterangan_penyebab = $penyebab_sql,
             tanggal_entry_kode_j = $tgl_entry_sql,
-            keterangan = $ket_sql
+            keterangan = $ket_sql,
+            switching = $switching_sql
             WHERE id = $id_edit";
         $res_upd = mysql_query($update_sql);
         if (!$res_upd) {
@@ -128,42 +132,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-// Ambil opsi datalist untuk Modal Edit
-$up3_list = [];
-$qu = @mysql_query("SELECT DISTINCT uraian FROM kodeunit WHERE uraian != '' ORDER BY kodeunit ASC");
-if ($qu) {
-    while ($ru = @mysql_fetch_assoc($qu)) {
-        $up3_list[] = $ru['uraian'];
+// Daftar opsi untuk Modal Edit
+$up3_list = ['PNG', 'UP3 PONOROGO'];
+$ulp_list = ['PONOROGO', 'TRENGGALEK', 'PACITAN', 'BALONG'];
+$qu_ulp = @mysql_query("SELECT DISTINCT UPPER(TRIM(ulp)) AS ulp_val FROM data_fco WHERE ulp != '' ORDER BY ulp_val ASC");
+if ($qu_ulp) {
+    while ($ru = @mysql_fetch_assoc($qu_ulp)) {
+        if (!in_array($ru['ulp_val'], $ulp_list, true)) $ulp_list[] = $ru['ulp_val'];
     }
 }
-$qu2 = @mysql_query("SELECT DISTINCT up3 FROM data_fco WHERE up3 != '' ORDER BY up3 ASC");
-if ($qu2) {
-    while ($ru2 = @mysql_fetch_assoc($qu2)) {
-        if (!in_array($ru2['up3'], $up3_list, true)) {
-            $up3_list[] = $ru2['up3'];
-        }
-    }
-}
-
 $penyulang_list = [];
-$qp = @mysql_query("SELECT DISTINCT uraianpenyul FROM kodepenyulang WHERE uraianpenyul != '' ORDER BY uraianpenyul ASC");
+$penyulang_code_map = [];
+$qp = @mysql_query("SELECT kodepenyul, uraianpenyul FROM kodepenyulang WHERE uraianpenyul != '' ORDER BY uraianpenyul ASC");
 if ($qp) {
     while ($rp = @mysql_fetch_assoc($qp)) {
-        $penyulang_list[] = $rp['uraianpenyul'];
-    }
-}
-
-$fco_list = ['BRANCH', 'TRAFO'];
-$qf = @mysql_query("SELECT DISTINCT fco_branch_trafo FROM data_fco WHERE fco_branch_trafo != '' ORDER BY fco_branch_trafo ASC LIMIT 100");
-if ($qf) {
-    while ($rf = @mysql_fetch_assoc($qf)) {
-        if (!in_array($rf['fco_branch_trafo'], $fco_list, true)) {
-            $fco_list[] = $rf['fco_branch_trafo'];
+        $p_val = strtoupper(trim((string)$rp['uraianpenyul']));
+        $p_code = strtoupper(trim((string)$rp['kodepenyul']));
+        if ($p_val !== '' && !in_array($p_val, $penyulang_list, true)) {
+            $penyulang_list[] = $p_val;
+        }
+        if ($p_code !== '' && $p_val !== '') {
+            $penyulang_code_map[$p_code] = $p_val;
         }
     }
 }
+sort($penyulang_list);
+$ket_list = ['MATCH', 'TIDAK MATCH'];
 
-// Parsing parameter filter (POST dari form rekap_fco.php atau GET setelah redirect edit/delete)
+// Parsing parameter filter
 $tglawal_post = isset($_POST['tglawal']) ? trim($_POST['tglawal']) : '';
 $tglakhir_post = isset($_POST['tglakhir']) ? trim($_POST['tglakhir']) : '';
 
@@ -189,7 +185,7 @@ $get_akhir = isset($_GET['akhir']) ? trim($_GET['akhir']) : '';
 $current_awal = ($gabungawal !== '') ? $gabungawal : $get_awal;
 $current_akhir = ($gabungakhir !== '') ? $gabungakhir : $get_akhir;
 
-$filter_up3 = isset($_POST['up3']) ? trim($_POST['up3']) : (isset($_GET['up3']) ? trim($_GET['up3']) : 'ALL');
+$filter_ulp = isset($_POST['ulp']) ? trim($_POST['ulp']) : (isset($_GET['ulp']) ? trim($_GET['ulp']) : 'ALL');
 $filter_status = isset($_POST['status_kode_j']) ? trim($_POST['status_kode_j']) : (isset($_GET['status_kode_j']) ? trim($_GET['status_kode_j']) : 'ALL');
 
 $conditions = [];
@@ -198,9 +194,9 @@ if ($current_awal !== '' && $current_akhir !== '') {
     $ak_esc = mysql_real_escape_string($current_akhir);
     $conditions[] = "tanggal BETWEEN '$aw_esc' AND '$ak_esc'";
 }
-if ($filter_up3 !== '' && $filter_up3 !== 'ALL') {
-    $up3_esc = mysql_real_escape_string($filter_up3);
-    $conditions[] = "up3 = '$up3_esc'";
+if ($filter_ulp !== '' && $filter_ulp !== 'ALL') {
+    $ulp_esc = mysql_real_escape_string($filter_ulp);
+    $conditions[] = "UPPER(TRIM(ulp)) = UPPER('$ulp_esc')";
 }
 if ($filter_status === 'ADA') {
     $conditions[] = "(COALESCE(kode_j_apkt, '') != '' AND UPPER(COALESCE(status_kode_j, '')) NOT LIKE '%BELUM%')";
@@ -233,7 +229,7 @@ if ($hasil) {
         } else {
             $sum_ada++;
         }
-        $sum_pelanggan += (int)$row['jumlah_pelanggan'];
+        $sum_pelanggan += (int)($row['jumlah_pelanggan'] ?? 0);
     }
 }
 ?>
@@ -241,7 +237,7 @@ if ($hasil) {
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <title>Daftar Rekap FCO</title>
+  <title>Daftar Rekap FCO (Jurnal FCO)</title>
 
   <style>
     body {
@@ -282,18 +278,10 @@ if ($hasil) {
       border: 1px solid #e2e8f0;
       color: #334155;
     }
-    .summary-pill.pill-total {
-      border-left: 3px solid #242c6d;
-    }
-    .summary-pill.pill-ada {
-      border-left: 3px solid #16a34a;
-    }
-    .summary-pill.pill-belum {
-      border-left: 3px solid #d97706;
-    }
-    .summary-pill.pill-plg {
-      border-left: 3px solid #0284c7;
-    }
+    .summary-pill.pill-total { border-left: 3px solid #242c6d; }
+    .summary-pill.pill-ada { border-left: 3px solid #16a34a; }
+    .summary-pill.pill-belum { border-left: 3px solid #d97706; }
+    .summary-pill.pill-plg { border-left: 3px solid #0284c7; }
     table.dataTable thead th {
       background-color: #242c6d !important;
       color: #ffffff !important;
@@ -396,7 +384,7 @@ if ($hasil) {
       font-weight: 600;
     }
     .form-label-fco {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #475569;
       text-transform: uppercase;
@@ -446,26 +434,19 @@ if ($hasil) {
 <body>
 
 <datalist id="listUp3">
-  <?php foreach ($up3_list as $u): ?>
-    <option value="<?php echo htmlspecialchars($u); ?>"></option>
-  <?php endforeach; ?>
+  <?php foreach ($up3_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
 </datalist>
-
+<datalist id="listUlp">
+  <?php foreach ($ulp_list as $u): ?><option value="<?php echo htmlspecialchars($u); ?>"></option><?php endforeach; ?>
+</datalist>
 <datalist id="listPenyulang">
-  <?php foreach ($penyulang_list as $p): ?>
-    <option value="<?php echo htmlspecialchars($p); ?>"></option>
-  <?php endforeach; ?>
+  <?php foreach ($penyulang_list as $p): ?><option value="<?php echo htmlspecialchars($p); ?>"></option><?php endforeach; ?>
 </datalist>
-
-<datalist id="listFcoJenis">
-  <?php foreach ($fco_list as $f): ?>
-    <option value="<?php echo htmlspecialchars($f); ?>"></option>
-  <?php endforeach; ?>
-</datalist>
-
 <datalist id="listStatusKodeJ">
-  <option value="KODE J APKT"></option>
   <option value="BELUM ADA KODE J"></option>
+</datalist>
+<datalist id="listKeterangan">
+  <?php foreach ($ket_list as $k): ?><option value="<?php echo htmlspecialchars($k); ?>"></option><?php endforeach; ?>
 </datalist>
 
 <div id="content-wrapper">
@@ -492,44 +473,44 @@ if ($hasil) {
         <table id="tabelRekapFco" class="display nowrap" style="width:100%">
           <thead>
             <tr>
-              <th>No</th>
               <th>Kode J APKT</th>
-              <th>Tanggal</th>
-              <th>UP3 / Unit</th>
-              <th>Penyulang</th>
-              <th>FCO (Branch / Trafo)</th>
-              <th>Jam Gangguan</th>
-              <th>Jam Normal</th>
-              <th>Lama Gangguan</th>
-              <th>Status Kode J</th>
-              <th>Jml Pelanggan</th>
-              <th>Keterangan Penyebab</th>
-              <th>Tgl Entry Kode J</th>
-              <th>Keterangan</th>
+              <th>TANGGAL (hrs terisi)</th>
+              <th>UP3 (hrs terisi)</th>
+              <th>ULP (hrs terisi)</th>
+              <th>PENYULANG (hrs terisi)</th>
+              <th>FCO (BRANCH/ TRAFO) (hrs terisi)</th>
+              <th>JAM GANGGUAN</th>
+              <th>JAM NORMAL</th>
+              <th>LAMA GGUAN</th>
+              <th>KODE J APKT/ BELUM ADA KODE J</th>
+              <th>JUMLAH PELANGGAN</th>
+              <th>KETERANGAN PENYEBAB</th>
+              <th>TANGGAL ENTRY KODE J</th>
+              <th>KETERANGAN</th>
+              <th>SWITCHING</th>
               <th>Act</th>
             </tr>
           </thead>
           <tbody>
             <?php
-            $no = 1;
             foreach ($rows_list as $row):
                 $id = (int)$row['id'];
                 $is_belum = $row['_is_belum'];
-                $status_label = !empty($row['status_kode_j']) ? $row['status_kode_j'] : ($is_belum ? 'BELUM ADA KODE J' : 'KODE J APKT');
+                $status_label = !empty($row['status_kode_j']) ? $row['status_kode_j'] : ($is_belum ? 'BELUM ADA KODE J' : $row['kode_j_apkt']);
                 $tgl_disp = !empty($row['tanggal']) ? date('d/m/Y', strtotime($row['tanggal'])) : '-';
-                $tgl_entry_disp = !empty($row['tanggal_entry_kode_j']) ? date('d/m/Y', strtotime($row['tanggal_entry_kode_j'])) : '-';
+                $tgl_entry_disp = !empty($row['tanggal_entry_kode_j']) ? $row['tanggal_entry_kode_j'] : '-';
                 $penyebab_full = (string)($row['keterangan_penyebab'] ?? '');
                 $penyebab_short = $penyebab_full !== '' ? (strlen($penyebab_full) > 35 ? substr($penyebab_full, 0, 35) . '...' : $penyebab_full) : '-';
                 $ket_full = (string)($row['keterangan'] ?? '');
                 $ket_short = $ket_full !== '' ? (strlen($ket_full) > 35 ? substr($ket_full, 0, 35) . '...' : $ket_full) : '-';
             ?>
             <tr>
-              <td align="center"><?php echo $no++; ?></td>
-              <td><?php echo htmlspecialchars($row['kode_j_apkt'] ?: '-'); ?></td>
+              <td><b><?php echo htmlspecialchars($row['kode_j_apkt'] ?: '-'); ?></b></td>
               <td data-order="<?php echo htmlspecialchars($row['tanggal'] ?? ''); ?>"><?php echo htmlspecialchars($tgl_disp); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['up3']); ?></td>
+              <td><?php echo htmlspecialchars($row['up3']); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars($row['ulp'] ?: '-'); ?></td>
               <td class="text-start-col"><?php echo htmlspecialchars($row['penyulang']); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars($row['fco_branch_trafo']); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(($row['fco_branch_trafo'] ?? '') !== '' ? $row['fco_branch_trafo'] : '-'); ?></td>
               <td><?php echo htmlspecialchars($row['jam_gangguan'] ?: '-'); ?></td>
               <td><?php echo htmlspecialchars($row['jam_normal'] ?: '-'); ?></td>
               <td><?php echo htmlspecialchars($row['lama_gguan'] ?: '-'); ?></td>
@@ -538,10 +519,11 @@ if ($hasil) {
                   <?php echo htmlspecialchars($status_label); ?>
                 </span>
               </td>
-              <td><?php echo number_format((int)$row['jumlah_pelanggan']); ?></td>
+              <td><?php echo ($row['jumlah_pelanggan'] !== null && $row['jumlah_pelanggan'] !== '') ? number_format((int)$row['jumlah_pelanggan']) : '-'; ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($penyebab_full); ?>"><?php echo htmlspecialchars($penyebab_short); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_entry_kode_j'] ?? ''); ?>"><?php echo htmlspecialchars($tgl_entry_disp); ?></td>
+              <td><?php echo htmlspecialchars($tgl_entry_disp); ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($ket_full); ?>"><?php echo htmlspecialchars($ket_short); ?></td>
+              <td><?php echo htmlspecialchars(($row['switching'] ?? '') !== '' ? $row['switching'] : 'CO Trafo'); ?></td>
               <td>
                 <div class="btn-action-group">
                   <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail Data FCO">
@@ -555,7 +537,7 @@ if ($hasil) {
                     <input type="hidden" name="id_hapus" value="<?php echo $id; ?>">
                     <input type="hidden" name="awal" value="<?php echo htmlspecialchars($current_awal); ?>">
                     <input type="hidden" name="akhir" value="<?php echo htmlspecialchars($current_akhir); ?>">
-                    <input type="hidden" name="up3" value="<?php echo htmlspecialchars($filter_up3); ?>">
+                    <input type="hidden" name="ulp" value="<?php echo htmlspecialchars($filter_ulp); ?>">
                     <input type="hidden" name="status_kode_j" value="<?php echo htmlspecialchars($filter_status); ?>">
                     <button type="button" class="btn btn-sm btn-danger btn-delete" title="Hapus Data FCO">
                       <i class="fa fa-trash"></i> Hapus
@@ -577,7 +559,7 @@ if ($hasil) {
       <div class="modal-content">
         <div class="modal-header modal-header-custom">
           <h5 class="modal-title fs-6 fw-bold" id="viewModalLabel">
-            <i class="fa fa-bolt me-2"></i>Detail Data Gangguan FCO
+            <i class="fa fa-bolt me-2"></i>Detail Data Jurnal FCO
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -586,20 +568,25 @@ if ($hasil) {
             <span class="badge bg-dark fs-6 px-3 py-2" id="view_badge_kode">-</span>
             <span class="badge px-3 py-2" id="view_badge_status">-</span>
             <span class="badge bg-primary px-3 py-2" id="view_badge_durasi">-</span>
+            <span class="badge bg-info text-dark px-3 py-2" id="view_badge_switching">-</span>
           </div>
 
           <div class="view-card-section">
             <div class="view-card-title"><i class="fa fa-sitemap"></i> Identitas Jaringan & FCO</div>
             <div class="row g-3">
-              <div class="col-md-4">
-                <div class="view-field-label">UP3 / Unit</div>
+              <div class="col-md-3">
+                <div class="view-field-label">UP3</div>
                 <div class="view-field-value" id="view_up3">-</div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
+                <div class="view-field-label">ULP</div>
+                <div class="view-field-value" id="view_ulp">-</div>
+              </div>
+              <div class="col-md-3">
                 <div class="view-field-label">Penyulang</div>
                 <div class="view-field-value" id="view_penyulang">-</div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <div class="view-field-label">FCO (Branch / Trafo)</div>
                 <div class="view-field-value" id="view_fco">-</div>
               </div>
@@ -610,7 +597,7 @@ if ($hasil) {
             <div class="view-card-title"><i class="fa fa-clock"></i> Waktu Gangguan & Pelanggan</div>
             <div class="row g-3">
               <div class="col-md-3">
-                <div class="view-field-label">Tanggal Gangguan</div>
+                <div class="view-field-label">Tanggal</div>
                 <div class="view-field-value" id="view_tanggal">-</div>
               </div>
               <div class="col-md-3">
@@ -623,7 +610,7 @@ if ($hasil) {
               </div>
               <div class="col-md-3">
                 <div class="view-field-label">Jumlah Pelanggan</div>
-                <div class="view-field-value" id="view_jumlah_pelanggan">0</div>
+                <div class="view-field-value" id="view_jumlah_pelanggan">-</div>
               </div>
             </div>
           </div>
@@ -635,12 +622,12 @@ if ($hasil) {
                 <div class="view-field-label">Tanggal Entry Kode J</div>
                 <div class="view-field-value" id="view_tgl_entry">-</div>
               </div>
-              <div class="col-md-8">
+              <div class="col-md-4">
                 <div class="view-field-label">Keterangan Penyebab</div>
                 <div class="view-field-value" id="view_penyebab">-</div>
               </div>
-              <div class="col-12">
-                <div class="view-field-label">Keterangan Tambahan</div>
+              <div class="col-md-4">
+                <div class="view-field-label">Keterangan</div>
                 <div class="view-field-value" id="view_keterangan">-</div>
               </div>
             </div>
@@ -665,77 +652,95 @@ if ($hasil) {
           <input type="hidden" name="id" id="edit_id">
           <input type="hidden" name="redirect_awal" value="<?php echo htmlspecialchars($current_awal); ?>">
           <input type="hidden" name="redirect_akhir" value="<?php echo htmlspecialchars($current_akhir); ?>">
-          <input type="hidden" name="redirect_up3" value="<?php echo htmlspecialchars($filter_up3); ?>">
+          <input type="hidden" name="redirect_ulp" value="<?php echo htmlspecialchars($filter_ulp); ?>">
           <input type="hidden" name="redirect_status" value="<?php echo htmlspecialchars($filter_status); ?>">
 
           <div class="modal-header modal-header-custom">
             <h5 class="modal-title fs-6 fw-bold" id="editModalLabel">
-              <i class="fa fa-edit me-2"></i>Edit Data Rekap FCO
+              <i class="fa fa-edit me-2"></i>Edit Data Jurnal FCO
             </h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <div class="row g-3 mb-3">
+            <div class="row g-2 mb-3">
               <div class="col-md-3">
                 <label class="form-label form-label-fco">Kode J APKT</label>
                 <input type="text" name="kode_j_apkt" id="edit_kode_j_apkt" class="form-control form-control-sm">
               </div>
-              <div class="col-md-3">
-                <label class="form-label form-label-fco">Tanggal <span class="text-danger">*</span></label>
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">TANGGAL <span class="text-danger">*</span></label>
                 <input type="date" name="tanggal" id="edit_tanggal" class="form-control form-control-sm" required>
               </div>
-              <div class="col-md-3">
-                <label class="form-label form-label-fco">UP3 / Unit <span class="text-danger">*</span></label>
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">UP3 <span class="text-danger">*</span></label>
                 <input type="text" name="up3" id="edit_up3" list="listUp3" class="form-control form-control-sm" required>
               </div>
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">ULP <span class="text-danger">*</span></label>
+                <select name="ulp" id="edit_ulp" class="form-select form-select-sm" required>
+                  <option value="">-- Pilih ULP --</option>
+                  <?php foreach ($ulp_list as $u): ?>
+                    <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
               <div class="col-md-3">
-                <label class="form-label form-label-fco">Penyulang <span class="text-danger">*</span></label>
-                <input type="text" name="penyulang" id="edit_penyulang" list="listPenyulang" class="form-control form-control-sm" required>
+                <label class="form-label form-label-fco">PENYULANG <span class="text-danger">*</span></label>
+                <select name="penyulang" id="edit_penyulang" class="form-select form-select-sm" required>
+                  <option value="">-- Pilih Penyulang --</option>
+                  <?php foreach ($penyulang_list as $p): ?>
+                    <option value="<?php echo htmlspecialchars($p); ?>"><?php echo htmlspecialchars($p); ?></option>
+                  <?php endforeach; ?>
+                </select>
               </div>
             </div>
 
-            <div class="row g-3 mb-3">
+            <div class="row g-2 mb-3">
               <div class="col-md-4">
-                <label class="form-label form-label-fco">FCO (Branch / Trafo) <span class="text-danger">*</span></label>
-                <input type="text" name="fco_branch_trafo" id="edit_fco_branch_trafo" list="listFcoJenis" class="form-control form-control-sm" required>
+                <label class="form-label form-label-fco">FCO (BRANCH/ TRAFO)</label>
+                <input type="text" name="fco_branch_trafo" id="edit_fco_branch_trafo" class="form-control form-control-sm">
               </div>
               <div class="col-md-2">
-                <label class="form-label form-label-fco">Jam Gangguan</label>
+                <label class="form-label form-label-fco">JAM GANGGUAN</label>
                 <input type="time" step="1" name="jam_gangguan" id="edit_jam_gangguan" class="form-control form-control-sm">
               </div>
               <div class="col-md-2">
-                <label class="form-label form-label-fco">Jam Normal</label>
+                <label class="form-label form-label-fco">JAM NORMAL</label>
                 <input type="time" step="1" name="jam_normal" id="edit_jam_normal" class="form-control form-control-sm">
               </div>
               <div class="col-md-2">
-                <label class="form-label form-label-fco">Lama Gangguan</label>
+                <label class="form-label form-label-fco">LAMA GGUAN</label>
                 <input type="text" name="lama_gguan" id="edit_lama_gguan" class="form-control form-control-sm" placeholder="HH:MM:SS">
               </div>
               <div class="col-md-2">
-                <label class="form-label form-label-fco">Jumlah Pelanggan</label>
-                <input type="number" min="0" name="jumlah_pelanggan" id="edit_jumlah_pelanggan" class="form-control form-control-sm">
+                <label class="form-label form-label-fco">SWITCHING</label>
+                <select name="switching" id="edit_switching" class="form-select form-select-sm">
+                  <option value="CO Trafo">CO Trafo</option>
+                  <option value="CO Jaringan">CO Jaringan</option>
+                </select>
               </div>
             </div>
 
-            <div class="row g-3 mb-3">
-              <div class="col-md-4">
-                <label class="form-label form-label-fco">Status Kode J</label>
+            <div class="row g-2">
+              <div class="col-md-3">
+                <label class="form-label form-label-fco">KODE J APKT/ BELUM ADA KODE J</label>
                 <input type="text" name="status_kode_j" id="edit_status_kode_j" list="listStatusKodeJ" class="form-control form-control-sm">
               </div>
-              <div class="col-md-3">
-                <label class="form-label form-label-fco">Tanggal Entry Kode J</label>
-                <input type="date" name="tanggal_entry_kode_j" id="edit_tanggal_entry_kode_j" class="form-control form-control-sm">
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">JUMLAH PELANGGAN</label>
+                <input type="number" min="0" name="jumlah_pelanggan" id="edit_jumlah_pelanggan" class="form-control form-control-sm">
               </div>
-              <div class="col-md-5">
-                <label class="form-label form-label-fco">Keterangan Penyebab</label>
+              <div class="col-md-3">
+                <label class="form-label form-label-fco">KETERANGAN PENYEBAB</label>
                 <input type="text" name="keterangan_penyebab" id="edit_keterangan_penyebab" class="form-control form-control-sm">
               </div>
-            </div>
-
-            <div class="row g-3">
-              <div class="col-12">
-                <label class="form-label form-label-fco">Keterangan</label>
-                <textarea name="keterangan" id="edit_keterangan" rows="2" class="form-control form-control-sm"></textarea>
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">TANGGAL ENTRY KODE J</label>
+                <input type="text" name="tanggal_entry_kode_j" id="edit_tanggal_entry_kode_j" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label form-label-fco">KETERANGAN</label>
+                <input type="text" name="keterangan" id="edit_keterangan" list="listKeterangan" class="form-control form-control-sm">
               </div>
             </div>
           </div>
@@ -801,9 +806,9 @@ if ($hasil) {
         buttons: [
           {
             extend: 'excelHtml5',
-            title: 'Rekap_Data_FCO',
+            title: 'jurnal_FCO',
             exportOptions: {
-              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
               format: {
                 body: function(data, row, column, node) {
                   if (node && node.getAttribute && node.getAttribute('title') && (column === 11 || column === 13)) {
@@ -819,11 +824,11 @@ if ($hasil) {
           },
           {
             extend: 'pdfHtml5',
-            title: 'Rekap Data FCO',
+            title: 'Rekap Jurnal FCO',
             orientation: 'landscape',
             pageSize: 'A4',
             exportOptions: {
-              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
             },
             customize: function(doc) {
               doc.defaultStyle.fontSize = 7;
@@ -832,9 +837,9 @@ if ($hasil) {
           },
           {
             extend: 'print',
-            title: 'Rekap Data FCO',
+            title: 'Rekap Jurnal FCO',
             exportOptions: {
-              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+              columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
             }
           }
         ],
@@ -847,7 +852,6 @@ if ($hasil) {
 
       notifyParentResize(0);
 
-      // Pastikan iframe cukup tinggi saat modal dibuka
       $('#viewModal, #editModal').on('show.bs.modal', function() {
         notifyParentResize(640);
       });
@@ -855,7 +859,6 @@ if ($hasil) {
         notifyParentResize(0);
       });
 
-      // Auto hitung durasi & status kode J di Modal Edit
       function recalcEditDuration() {
         const s1 = toSeconds($('#edit_jam_gangguan').val());
         const s2 = toSeconds($('#edit_jam_normal').val());
@@ -866,16 +869,6 @@ if ($hasil) {
         }
       }
       $('#edit_jam_gangguan, #edit_jam_normal').on('change', recalcEditDuration);
-
-      $('#edit_kode_j_apkt').on('input', function() {
-        const val = $(this).val().trim();
-        const currStatus = $('#edit_status_kode_j').val().trim();
-        if (val !== '' && (currStatus === '' || currStatus === 'BELUM ADA KODE J')) {
-          $('#edit_status_kode_j').val('KODE J APKT');
-        } else if (val === '' && currStatus === 'KODE J APKT') {
-          $('#edit_status_kode_j').val('BELUM ADA KODE J');
-        }
-      });
     });
 
     function formatDateDMY(isoStr) {
@@ -892,25 +885,27 @@ if ($hasil) {
       if (!d) return;
 
       const isBelum = !!d._is_belum;
-      const statusLabel = d.status_kode_j ? d.status_kode_j : (isBelum ? 'BELUM ADA KODE J' : 'KODE J APKT');
+      const statusLabel = d.status_kode_j ? d.status_kode_j : (isBelum ? 'BELUM ADA KODE J' : d.kode_j_apkt);
 
       $('#view_badge_kode').text(d.kode_j_apkt ? ('Kode J: ' + d.kode_j_apkt) : ('ID FCO: #' + d.id));
       $('#view_badge_status')
         .text(statusLabel)
         .removeClass('badge-kode-ada badge-kode-belum')
         .addClass(isBelum ? 'badge-kode-belum' : 'badge-kode-ada');
-      $('#view_badge_durasi').text('Durasi: ' + (d.lama_gguan || '-'));
+      $('#view_badge_durasi').text('Lama Gguan: ' + (d.lama_gguan || '-'));
+      $('#view_badge_switching').text(d.switching || 'CO Trafo');
 
       $('#view_up3').text(d.up3 || '-');
+      $('#view_ulp').text(d.ulp || '-');
       $('#view_penyulang').text(d.penyulang || '-');
       $('#view_fco').text(d.fco_branch_trafo || '-');
 
       $('#view_tanggal').text(formatDateDMY(d.tanggal));
       $('#view_jam_gangguan').text(d.jam_gangguan || '-');
       $('#view_jam_normal').text(d.jam_normal || '-');
-      $('#view_jumlah_pelanggan').text((d.jumlah_pelanggan || '0') + ' Pelanggan');
+      $('#view_jumlah_pelanggan').text((d.jumlah_pelanggan !== null && d.jumlah_pelanggan !== '') ? d.jumlah_pelanggan : '-');
 
-      $('#view_tgl_entry').text(formatDateDMY(d.tanggal_entry_kode_j));
+      $('#view_tgl_entry').text(d.tanggal_entry_kode_j || '-');
       $('#view_penyebab').text(d.keterangan_penyebab || '-');
       $('#view_keterangan').text(d.keterangan || '-');
 
@@ -921,6 +916,32 @@ if ($hasil) {
       scrollToModalInIframe();
     });
 
+    const penyulangCodeMap = <?php echo json_encode($penyulang_code_map); ?>;
+
+    function setSelectValFco($sel, val) {
+      let v = String(val || '').trim();
+      if (!v) { $sel.val(''); return; }
+      const up = v.toUpperCase();
+      if (penyulangCodeMap[up]) {
+        v = penyulangCodeMap[up];
+      }
+      const compact = v.toUpperCase().replace(/\s+/g, '');
+      let matched = null;
+      $sel.find('option').each(function() {
+        const opt = $(this).val().toUpperCase();
+        if (opt === v.toUpperCase() || opt.replace(/\s+/g, '') === compact) {
+          matched = $(this).val();
+          return false;
+        }
+      });
+      if (matched !== null) {
+        $sel.val(matched);
+      } else {
+        $sel.append($('<option>', { value: v, text: v }));
+        $sel.val(v);
+      }
+    }
+
     function openEditModalById(id) {
       const d = fcoData[id];
       if (!d) return;
@@ -929,16 +950,18 @@ if ($hasil) {
       $('#edit_kode_j_apkt').val(d.kode_j_apkt || '');
       $('#edit_tanggal').val(d.tanggal || '');
       $('#edit_up3').val(d.up3 || '');
-      $('#edit_penyulang').val(d.penyulang || '');
+      setSelectValFco($('#edit_ulp'), d.ulp || '');
+      setSelectValFco($('#edit_penyulang'), d.penyulang || '');
       $('#edit_fco_branch_trafo').val(d.fco_branch_trafo || '');
       $('#edit_jam_gangguan').val(d.jam_gangguan || '');
       $('#edit_jam_normal').val(d.jam_normal || '');
       $('#edit_lama_gguan').val(d.lama_gguan || '');
       $('#edit_status_kode_j').val(d.status_kode_j || '');
-      $('#edit_jumlah_pelanggan').val(d.jumlah_pelanggan || 0);
+      $('#edit_jumlah_pelanggan').val((d.jumlah_pelanggan !== null && d.jumlah_pelanggan !== undefined) ? d.jumlah_pelanggan : '');
       $('#edit_tanggal_entry_kode_j').val(d.tanggal_entry_kode_j || '');
       $('#edit_keterangan_penyebab').val(d.keterangan_penyebab || '');
       $('#edit_keterangan').val(d.keterangan || '');
+      setSelectValFco($('#edit_switching'), d.switching || 'CO Trafo');
 
       var modal = new bootstrap.Modal(document.getElementById('editModal'));
       modal.show();

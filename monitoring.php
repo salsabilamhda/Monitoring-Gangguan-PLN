@@ -186,6 +186,9 @@
                             </li>
 
                             <li class="menu-title">Kinerja</li>
+                            <li>
+                                <a href="dashboard_gangguan_tm.php" target="frame2367" class="waves-effect"><i class="mdi mdi-view-dashboard"></i><span> Dashboard Gangguan TM</span></a>
+                            </li>
                             <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-database-plus"></i><span> Insert</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
                                 <ul class="list-unstyled">
@@ -199,7 +202,7 @@
                                     <li><a href="rekap_fco.php" target="frame2367" class="waves-effect">Rekap FCO</a></li>
                                     <li><a href="rekap_monitoring_all.php" target="frame2367" class="waves-effect">Rekap Monitoring All</a></li>
                                     <li><a href="rekap_gangguan_kodej.php" target="frame2367" class="waves-effect">Rekap Gangguan Kode J</a></li>
-                                    <li><a href="javascript:void(0);" class="waves-effect">Rekap Gangguan TM</a></li>
+                                    <li><a href="rekap_gangguan_tm.php" target="frame2367" class="waves-effect">Rekap Gangguan TM</a></li>
                                 </ul>
                             </li>
                           <!--  <li class="has_sub">

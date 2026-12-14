@@ -5,50 +5,88 @@ if (session_status() == PHP_SESSION_NONE) {
 require_once __DIR__ . '/connect.php';
 
 /**
- * Pastikan tabel data_monitoring_all tersedia di database.
+ * Pastikan tabel data_monitoring_all tersedia dan memiliki seluruh kolom
+ * sesuai format sheet "Monitoring ALL APKT" di Excel.
  */
 function ensure_data_monitoring_all_table() {
     $sql = "CREATE TABLE IF NOT EXISTS `data_monitoring_all` (
         `id` INT(11) NOT NULL AUTO_INCREMENT,
         `no_lapor` VARCHAR(50) NOT NULL,
         `prioritas` VARCHAR(50) DEFAULT NULL,
-        `sumber_media` VARCHAR(100) DEFAULT NULL,
-        `tipe_laporan` VARCHAR(150) DEFAULT NULL,
-        `klasifikasi` VARCHAR(150) DEFAULT NULL,
-        `nama` VARCHAR(150) DEFAULT NULL,
-        `status` VARCHAR(100) DEFAULT NULL,
-        `alamat_pelapor` TEXT DEFAULT NULL,
-        `lokasi` TEXT DEFAULT NULL,
-        `posko` VARCHAR(150) DEFAULT NULL,
-        `no_telepon` VARCHAR(50) DEFAULT NULL,
-        `deskripsi` TEXT DEFAULT NULL,
-        `penyebab` VARCHAR(200) DEFAULT NULL,
-        `tanggal_lapor` DATETIME NOT NULL,
-        `tanggal_padam` DATETIME DEFAULT NULL,
+        `up3` VARCHAR(150) DEFAULT NULL,
+        `ulp` VARCHAR(150) DEFAULT NULL,
+        `perkiraan_area_padam` TEXT DEFAULT NULL,
+        `estimasi_padam` VARCHAR(100) DEFAULT NULL,
+        `titik_gangguan` TEXT DEFAULT NULL,
+        `no_tiang` VARCHAR(150) DEFAULT NULL,
+        `nama_aset` TEXT DEFAULT NULL,
+        `tanggal_lapor` DATETIME DEFAULT NULL,
+        `tanggal_padam` DATETIME NOT NULL,
         `tanggal_nyala` DATETIME DEFAULT NULL,
-        `jml_plgn_termarking` INT(11) DEFAULT NULL,
-        `lapor` VARCHAR(50) DEFAULT NULL,
-        `keterangan` TEXT DEFAULT NULL,
+        `status` VARCHAR(100) DEFAULT NULL,
         `durasi` VARCHAR(50) DEFAULT NULL,
-        `jarak_m` VARCHAR(50) DEFAULT NULL,
-        `waktu_konfirmasi` DATETIME DEFAULT NULL,
+        `jml_plgn` INT(11) DEFAULT NULL,
+        `jml_x_plgn_padam` VARCHAR(50) DEFAULT NULL,
+        `jml_plgn_termarking` INT(11) DEFAULT NULL,
+        `ampere` VARCHAR(50) DEFAULT NULL,
+        `weather` VARCHAR(100) DEFAULT NULL,
+        `posko` VARCHAR(150) DEFAULT NULL,
         `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (`id`),
         KEY `idx_no_lapor` (`no_lapor`),
-        KEY `idx_tanggal_lapor` (`tanggal_lapor`),
-        KEY `idx_posko` (`posko`),
+        KEY `idx_tanggal_padam` (`tanggal_padam`),
+        KEY `idx_ulp` (`ulp`),
         KEY `idx_status` (`status`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
-    return mysql_query($sql);
+    $res = mysql_query($sql);
+
+    // Migrasi otomatis jika tabel lama sudah ada dengan skema sebelumnya
+    $existing_cols = [];
+    $qc = @mysql_query("SHOW COLUMNS FROM `data_monitoring_all`");
+    if ($qc) {
+        while ($rc = mysql_fetch_assoc($qc)) {
+            $existing_cols[$rc['Field']] = true;
+        }
+    }
+
+    $needed_cols = [
+        'up3' => "VARCHAR(150) DEFAULT NULL AFTER `prioritas`",
+        'ulp' => "VARCHAR(150) DEFAULT NULL AFTER `up3`",
+        'perkiraan_area_padam' => "TEXT DEFAULT NULL AFTER `ulp`",
+        'estimasi_padam' => "VARCHAR(100) DEFAULT NULL AFTER `perkiraan_area_padam`",
+        'titik_gangguan' => "TEXT DEFAULT NULL AFTER `estimasi_padam`",
+        'no_tiang' => "VARCHAR(150) DEFAULT NULL AFTER `titik_gangguan`",
+        'nama_aset' => "TEXT DEFAULT NULL AFTER `no_tiang`",
+        'jml_plgn' => "INT(11) DEFAULT NULL AFTER `durasi`",
+        'jml_x_plgn_padam' => "VARCHAR(50) DEFAULT NULL AFTER `jml_plgn`",
+        'ampere' => "VARCHAR(50) DEFAULT NULL AFTER `jml_plgn_termarking`",
+        'weather' => "VARCHAR(100) DEFAULT NULL AFTER `ampere`",
+        'posko' => "VARCHAR(150) DEFAULT NULL AFTER `weather`"
+    ];
+
+    foreach ($needed_cols as $col => $def) {
+        if (!isset($existing_cols[$col])) {
+            @mysql_query("ALTER TABLE `data_monitoring_all` ADD COLUMN `$col` $def");
+        }
+    }
+
+    // Pastikan tanggal_lapor boleh NULL (karena di Excel Tgl Gangguan yang utama)
+    @mysql_query("ALTER TABLE `data_monitoring_all` MODIFY COLUMN `tanggal_lapor` DATETIME DEFAULT NULL");
+
+    return $res;
 }
 
 /**
- * Normalisasi input datetime-local (YYYY-MM-DDTHH:MM[:SS]) ke format MySQL YYYY-MM-DD HH:MM:SS.
+ * Normalisasi input datetime-local (YYYY-MM-DDTHH:MM[:SS]) atau DD/MM/YYYY HH:MM:SS ke MySQL YYYY-MM-DD HH:MM:SS.
  */
 function normalize_datetime_input($val) {
     $val = trim((string)$val);
     if ($val === '') {
         return '';
+    }
+    if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/', $val, $m)) {
+        $sec = isset($m[6]) && $m[6] !== '' ? (int)$m[6] : 0;
+        return sprintf('%04d-%02d-%02d %02d:%02d:%02d', (int)$m[3], (int)$m[2], (int)$m[1], (int)$m[4], (int)$m[5], $sec);
     }
     $val = str_replace('T', ' ', $val);
     $ts = strtotime($val);
@@ -59,7 +97,7 @@ function normalize_datetime_input($val) {
 }
 
 /**
- * Hitung durasi format "D - HH:MM:SS" dari tanggal padam (atau lapor) ke tanggal nyala.
+ * Hitung durasi format "D - HH:MM:SS" dari Tgl Gangguan ke Tanggal Nyala.
  */
 function hitung_durasi_monitoring_all($awal, $akhir) {
     if ($awal === '' || $akhir === '') {
@@ -87,58 +125,67 @@ function sql_nullable_val($val) {
 }
 
 function parse_monitoring_all_post() {
-    $no_lapor = isset($_POST['no_lapor']) ? trim($_POST['no_lapor']) : '';
+    $no_gangguan_tm = isset($_POST['no_gangguan_tm']) ? trim($_POST['no_gangguan_tm']) : (isset($_POST['no_lapor']) ? trim($_POST['no_lapor']) : '');
     $prioritas = isset($_POST['prioritas']) ? trim($_POST['prioritas']) : '';
-    $sumber_media = isset($_POST['sumber_media']) ? trim($_POST['sumber_media']) : '';
-    $tipe_laporan = isset($_POST['tipe_laporan']) ? trim($_POST['tipe_laporan']) : '';
-    $klasifikasi = isset($_POST['klasifikasi']) ? trim($_POST['klasifikasi']) : '';
-    $nama = isset($_POST['nama']) ? trim($_POST['nama']) : '';
-    $status = isset($_POST['status']) ? trim($_POST['status']) : '';
-    $alamat_pelapor = isset($_POST['alamat_pelapor']) ? trim($_POST['alamat_pelapor']) : '';
-    $lokasi = isset($_POST['lokasi']) ? trim($_POST['lokasi']) : '';
-    $posko = isset($_POST['posko']) ? trim($_POST['posko']) : '';
-    $no_telepon = isset($_POST['no_telepon']) ? trim($_POST['no_telepon']) : '';
-    $deskripsi = isset($_POST['deskripsi']) ? trim($_POST['deskripsi']) : '';
-    $penyebab = isset($_POST['penyebab']) ? trim($_POST['penyebab']) : '';
-    $tanggal_lapor = normalize_datetime_input(isset($_POST['tanggal_lapor']) ? $_POST['tanggal_lapor'] : '');
-    $tanggal_padam = normalize_datetime_input(isset($_POST['tanggal_padam']) ? $_POST['tanggal_padam'] : '');
-    $tanggal_nyala = normalize_datetime_input(isset($_POST['tanggal_nyala']) ? $_POST['tanggal_nyala'] : '');
-    $jml_raw = isset($_POST['jml_plgn_termarking']) ? trim($_POST['jml_plgn_termarking']) : '';
-    $jml_plgn_termarking = ($jml_raw !== '') ? max(0, (int)$jml_raw) : null;
-    $lapor = isset($_POST['lapor']) ? trim($_POST['lapor']) : '';
-    $keterangan = isset($_POST['keterangan']) ? trim($_POST['keterangan']) : '';
-    $durasi = isset($_POST['durasi']) ? trim($_POST['durasi']) : '';
-    $jarak_m = isset($_POST['jarak_m']) ? trim($_POST['jarak_m']) : '';
-    $waktu_konfirmasi = normalize_datetime_input(isset($_POST['waktu_konfirmasi']) ? $_POST['waktu_konfirmasi'] : '');
+    $up3 = isset($_POST['up3']) ? trim($_POST['up3']) : '';
+    $ulp = isset($_POST['ulp']) ? trim($_POST['ulp']) : (isset($_POST['posko']) ? trim($_POST['posko']) : '');
+    $perkiraan_area_padam = isset($_POST['perkiraan_area_padam']) ? trim($_POST['perkiraan_area_padam']) : '';
+    $estimasi_padam = isset($_POST['estimasi_padam']) ? trim($_POST['estimasi_padam']) : '';
+    $titik_gangguan = isset($_POST['titik_gangguan']) ? trim($_POST['titik_gangguan']) : '';
+    $no_tiang = isset($_POST['no_tiang']) ? trim($_POST['no_tiang']) : '';
+    $nama_aset = isset($_POST['nama_aset']) ? trim($_POST['nama_aset']) : '';
 
-    if ($durasi === '' && $tanggal_nyala !== '') {
-        $awal = $tanggal_padam !== '' ? $tanggal_padam : $tanggal_lapor;
-        $durasi = hitung_durasi_monitoring_all($awal, $tanggal_nyala);
+    $tgl_catat = normalize_datetime_input(isset($_POST['tgl_catat']) ? $_POST['tgl_catat'] : (isset($_POST['tanggal_lapor']) ? $_POST['tanggal_lapor'] : ''));
+    $tgl_gangguan = normalize_datetime_input(isset($_POST['tgl_gangguan']) ? $_POST['tgl_gangguan'] : (isset($_POST['tanggal_padam']) ? $_POST['tanggal_padam'] : ''));
+    $tanggal_nyala = normalize_datetime_input(isset($_POST['tanggal_nyala']) ? $_POST['tanggal_nyala'] : '');
+
+    // Fallback jika hanya salah satu terisi
+    if ($tgl_gangguan === '' && $tgl_catat !== '') {
+        $tgl_gangguan = $tgl_catat;
+    }
+    if ($tgl_catat === '' && $tgl_gangguan !== '') {
+        $tgl_catat = $tgl_gangguan;
+    }
+
+    $status = isset($_POST['status']) ? trim($_POST['status']) : '';
+    $durasi = isset($_POST['durasi']) ? trim($_POST['durasi']) : '';
+
+    $jml_plgn_raw = isset($_POST['jml_plgn']) ? trim($_POST['jml_plgn']) : '';
+    $jml_plgn = ($jml_plgn_raw !== '') ? max(0, (int)str_replace([',', '.'], '', $jml_plgn_raw)) : null;
+
+    $jml_x_plgn_padam = isset($_POST['jml_x_plgn_padam']) ? trim($_POST['jml_x_plgn_padam']) : '';
+
+    $jml_tm_raw = isset($_POST['jml_plgn_termarking']) ? trim($_POST['jml_plgn_termarking']) : '';
+    $jml_plgn_termarking = ($jml_tm_raw !== '') ? max(0, (int)$jml_tm_raw) : null;
+
+    $ampere = isset($_POST['ampere']) ? trim($_POST['ampere']) : '';
+    $weather = isset($_POST['weather']) ? trim($_POST['weather']) : '';
+
+    if ($durasi === '' && $tanggal_nyala !== '' && $tgl_gangguan !== '') {
+        $durasi = hitung_durasi_monitoring_all($tgl_gangguan, $tanggal_nyala);
     }
 
     return [
-        'no_lapor' => $no_lapor,
+        'no_lapor' => $no_gangguan_tm,
         'prioritas' => $prioritas,
-        'sumber_media' => $sumber_media,
-        'tipe_laporan' => $tipe_laporan,
-        'klasifikasi' => $klasifikasi,
-        'nama' => $nama,
-        'status' => $status,
-        'alamat_pelapor' => $alamat_pelapor,
-        'lokasi' => $lokasi,
-        'posko' => $posko,
-        'no_telepon' => $no_telepon,
-        'deskripsi' => $deskripsi,
-        'penyebab' => $penyebab,
-        'tanggal_lapor' => $tanggal_lapor,
-        'tanggal_padam' => $tanggal_padam,
+        'up3' => $up3,
+        'ulp' => $ulp,
+        'posko' => $ulp,
+        'perkiraan_area_padam' => $perkiraan_area_padam,
+        'estimasi_padam' => $estimasi_padam,
+        'titik_gangguan' => $titik_gangguan,
+        'no_tiang' => $no_tiang,
+        'nama_aset' => $nama_aset,
+        'tanggal_lapor' => $tgl_catat,
+        'tanggal_padam' => $tgl_gangguan,
         'tanggal_nyala' => $tanggal_nyala,
-        'jml_plgn_termarking' => $jml_plgn_termarking,
-        'lapor' => $lapor,
-        'keterangan' => $keterangan,
+        'status' => $status,
         'durasi' => $durasi,
-        'jarak_m' => $jarak_m,
-        'waktu_konfirmasi' => $waktu_konfirmasi,
+        'jml_plgn' => $jml_plgn,
+        'jml_x_plgn_padam' => $jml_x_plgn_padam,
+        'jml_plgn_termarking' => $jml_plgn_termarking,
+        'ampere' => $ampere,
+        'weather' => $weather,
     ];
 }
 
@@ -166,6 +213,137 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
     $is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || isset($_REQUEST['ajax']);
     $redirect = !empty($_REQUEST['redirect']) ? $_REQUEST['redirect'] : 'insertmonitoringall.php';
 
+    if ($action === 'import_excel') {
+        header('Content-Type: application/json; charset=utf-8');
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw, true);
+        if (!is_array($payload) || empty($payload['rows']) || !is_array($payload['rows'])) {
+            echo json_encode(['success' => false, 'message' => 'Data Excel kosong atau format JSON tidak valid.']);
+            exit;
+        }
+        $mode = (isset($payload['mode']) && $payload['mode'] === 'replace') ? 'replace' : 'skip';
+        $rows = $payload['rows'];
+
+        $inserted = 0;
+        $updated = 0;
+        $skipped = 0;
+        $failed = 0;
+        $errors = [];
+
+        foreach ($rows as $idx => $r) {
+            if (!is_array($r)) continue;
+            $no_lapor = trim((string)($r['no_gangguan_tm'] ?? $r['no_lapor'] ?? ''));
+            $tgl_catat = normalize_datetime_input($r['tgl_catat'] ?? $r['tanggal_lapor'] ?? '');
+            $tgl_ggn = normalize_datetime_input($r['tgl_gangguan'] ?? $r['tanggal_padam'] ?? '');
+            $tgl_nyala = normalize_datetime_input($r['tanggal_nyala'] ?? '');
+
+            if ($tgl_ggn === '' && $tgl_catat !== '') $tgl_ggn = $tgl_catat;
+            if ($tgl_catat === '' && $tgl_ggn !== '') $tgl_catat = $tgl_ggn;
+
+            if ($no_lapor === '' || $tgl_ggn === '') {
+                $skipped++;
+                continue;
+            }
+
+            $prioritas = trim((string)($r['prioritas'] ?? ''));
+            $up3 = trim((string)($r['up3'] ?? ''));
+            $ulp = trim((string)($r['ulp'] ?? $r['posko'] ?? ''));
+            $area = trim((string)($r['perkiraan_area_padam'] ?? ''));
+            $estimasi = trim((string)($r['estimasi_padam'] ?? ''));
+            $titik = trim((string)($r['titik_gangguan'] ?? ''));
+            $tiang = trim((string)($r['no_tiang'] ?? ''));
+            $aset = trim((string)($r['nama_aset'] ?? ''));
+            $status = trim((string)($r['status'] ?? ''));
+            $durasi = trim((string)($r['durasi'] ?? ''));
+            if ($durasi === '' && $tgl_nyala !== '' && $tgl_ggn !== '') {
+                $durasi = hitung_durasi_monitoring_all($tgl_ggn, $tgl_nyala);
+            }
+
+            $jml_plgn_raw = trim((string)($r['jml_plgn'] ?? ''));
+            $jml_plgn_sql = ($jml_plgn_raw !== '' && is_numeric(str_replace([',', '.'], '', $jml_plgn_raw)))
+                ? (int)str_replace([',', '.'], '', $jml_plgn_raw) : 'NULL';
+            $jml_x = trim((string)($r['jml_x_plgn_padam'] ?? ''));
+            $jml_tm_raw = trim((string)($r['jml_plgn_termarking'] ?? ''));
+            $jml_tm_sql = ($jml_tm_raw !== '' && is_numeric($jml_tm_raw)) ? max(0, (int)$jml_tm_raw) : 'NULL';
+            $ampere = trim((string)($r['ampere'] ?? ''));
+            $weather = trim((string)($r['weather'] ?? ''));
+
+            $no_lapor_sql = "'" . mysql_real_escape_string($no_lapor) . "'";
+            $prioritas_sql = sql_nullable_val($prioritas);
+            $up3_sql = sql_nullable_val($up3);
+            $ulp_sql = sql_nullable_val($ulp);
+            $posko_sql = sql_nullable_val($ulp);
+            $area_sql = sql_nullable_val($area);
+            $estimasi_sql = sql_nullable_val($estimasi);
+            $titik_sql = sql_nullable_val($titik);
+            $tiang_sql = sql_nullable_val($tiang);
+            $aset_sql = sql_nullable_val($aset);
+            $tgl_catat_sql = sql_nullable_val($tgl_catat);
+            $tgl_ggn_sql = "'" . mysql_real_escape_string($tgl_ggn) . "'";
+            $tgl_nyala_sql = sql_nullable_val($tgl_nyala);
+            $status_sql = sql_nullable_val($status);
+            $durasi_sql = sql_nullable_val($durasi);
+            $jml_x_sql = sql_nullable_val($jml_x);
+            $ampere_sql = sql_nullable_val($ampere);
+            $weather_sql = sql_nullable_val($weather);
+
+            // Cek duplikat berdasarkan No. Gangguan TM
+            $q_chk = @mysql_query("SELECT id FROM data_monitoring_all WHERE no_lapor = $no_lapor_sql LIMIT 1");
+            $existing_id = ($q_chk && mysql_num_rows($q_chk) > 0) ? (int)mysql_fetch_assoc($q_chk)['id'] : 0;
+
+            if ($existing_id > 0) {
+                if ($mode === 'replace') {
+                    $sql_upd = "UPDATE data_monitoring_all SET
+                        prioritas = $prioritas_sql, up3 = $up3_sql, ulp = $ulp_sql, posko = $posko_sql,
+                        perkiraan_area_padam = $area_sql, estimasi_padam = $estimasi_sql,
+                        titik_gangguan = $titik_sql, no_tiang = $tiang_sql, nama_aset = $aset_sql,
+                        tanggal_lapor = $tgl_catat_sql, tanggal_padam = $tgl_ggn_sql, tanggal_nyala = $tgl_nyala_sql,
+                        status = $status_sql, durasi = $durasi_sql,
+                        jml_plgn = $jml_plgn_sql, jml_x_plgn_padam = $jml_x_sql,
+                        jml_plgn_termarking = $jml_tm_sql, ampere = $ampere_sql, weather = $weather_sql
+                        WHERE id = $existing_id";
+                    if (mysql_query($sql_upd)) {
+                        $updated++;
+                    } else {
+                        $failed++;
+                        if (count($errors) < 5) $errors[] = "Baris " . ($idx + 1) . " ($no_lapor): " . mysql_error();
+                    }
+                } else {
+                    $skipped++;
+                }
+            } else {
+                $sql_ins = "INSERT INTO data_monitoring_all (
+                    no_lapor, prioritas, up3, ulp, posko,
+                    perkiraan_area_padam, estimasi_padam, titik_gangguan, no_tiang, nama_aset,
+                    tanggal_lapor, tanggal_padam, tanggal_nyala, status, durasi,
+                    jml_plgn, jml_x_plgn_padam, jml_plgn_termarking, ampere, weather
+                ) VALUES (
+                    $no_lapor_sql, $prioritas_sql, $up3_sql, $ulp_sql, $posko_sql,
+                    $area_sql, $estimasi_sql, $titik_sql, $tiang_sql, $aset_sql,
+                    $tgl_catat_sql, $tgl_ggn_sql, $tgl_nyala_sql, $status_sql, $durasi_sql,
+                    $jml_plgn_sql, $jml_x_sql, $jml_tm_sql, $ampere_sql, $weather_sql
+                )";
+                if (mysql_query($sql_ins)) {
+                    $inserted++;
+                } else {
+                    $failed++;
+                    if (count($errors) < 5) $errors[] = "Baris " . ($idx + 1) . " ($no_lapor): " . mysql_error();
+                }
+            }
+        }
+
+        echo json_encode([
+            'success' => true,
+            'message' => "Import selesai: $inserted ditambah, $updated diperbarui, $skipped dilewati, $failed gagal.",
+            'inserted' => $inserted,
+            'updated' => $updated,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'errors' => $errors
+        ]);
+        exit;
+    }
+
     if ($action === 'get') {
         header('Content-Type: application/json; charset=utf-8');
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -184,47 +362,45 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
 
     if ($action === 'add' || $action === 'edit') {
         $d = parse_monitoring_all_post();
-        if ($d['no_lapor'] === '' || $d['tanggal_lapor'] === '') {
-            send_monitoring_all_response(false, 'Kolom No. Lapor dan Tanggal Lapor wajib diisi.', $redirect, $is_ajax);
+        if ($d['no_lapor'] === '' || $d['tanggal_padam'] === '') {
+            send_monitoring_all_response(false, 'Kolom No. Gangguan TM dan Tgl Gangguan wajib diisi.', $redirect, $is_ajax);
         }
 
         $no_lapor_sql = "'" . mysql_real_escape_string($d['no_lapor']) . "'";
         $prioritas_sql = sql_nullable_val($d['prioritas']);
-        $sumber_sql = sql_nullable_val($d['sumber_media']);
-        $tipe_sql = sql_nullable_val($d['tipe_laporan']);
-        $klasifikasi_sql = sql_nullable_val($d['klasifikasi']);
-        $nama_sql = sql_nullable_val($d['nama']);
-        $status_sql = sql_nullable_val($d['status']);
-        $alamat_sql = sql_nullable_val($d['alamat_pelapor']);
-        $lokasi_sql = sql_nullable_val($d['lokasi']);
+        $up3_sql = sql_nullable_val($d['up3']);
+        $ulp_sql = sql_nullable_val($d['ulp']);
         $posko_sql = sql_nullable_val($d['posko']);
-        $telp_sql = sql_nullable_val($d['no_telepon']);
-        $deskripsi_sql = sql_nullable_val($d['deskripsi']);
-        $penyebab_sql = sql_nullable_val($d['penyebab']);
-        $tgl_lapor_sql = "'" . mysql_real_escape_string($d['tanggal_lapor']) . "'";
-        $tgl_padam_sql = sql_nullable_val($d['tanggal_padam']);
+        $area_sql = sql_nullable_val($d['perkiraan_area_padam']);
+        $estimasi_sql = sql_nullable_val($d['estimasi_padam']);
+        $titik_sql = sql_nullable_val($d['titik_gangguan']);
+        $tiang_sql = sql_nullable_val($d['no_tiang']);
+        $aset_sql = sql_nullable_val($d['nama_aset']);
+        $tgl_catat_sql = sql_nullable_val($d['tanggal_lapor']);
+        $tgl_ggn_sql = "'" . mysql_real_escape_string($d['tanggal_padam']) . "'";
         $tgl_nyala_sql = sql_nullable_val($d['tanggal_nyala']);
-        $jml_sql = ($d['jml_plgn_termarking'] === null) ? 'NULL' : (int)$d['jml_plgn_termarking'];
-        $lapor_sql = sql_nullable_val($d['lapor']);
-        $ket_sql = sql_nullable_val($d['keterangan']);
+        $status_sql = sql_nullable_val($d['status']);
         $durasi_sql = sql_nullable_val($d['durasi']);
-        $jarak_sql = sql_nullable_val($d['jarak_m']);
-        $waktu_konf_sql = sql_nullable_val($d['waktu_konfirmasi']);
+        $jml_plgn_sql = ($d['jml_plgn'] === null) ? 'NULL' : (int)$d['jml_plgn'];
+        $jml_x_sql = sql_nullable_val($d['jml_x_plgn_padam']);
+        $jml_tm_sql = ($d['jml_plgn_termarking'] === null) ? 'NULL' : (int)$d['jml_plgn_termarking'];
+        $ampere_sql = sql_nullable_val($d['ampere']);
+        $weather_sql = sql_nullable_val($d['weather']);
 
         if ($action === 'add') {
             $sql = "INSERT INTO data_monitoring_all (
-                        no_lapor, prioritas, sumber_media, tipe_laporan, klasifikasi, nama, status,
-                        alamat_pelapor, lokasi, posko, no_telepon, deskripsi, penyebab,
-                        tanggal_lapor, tanggal_padam, tanggal_nyala, jml_plgn_termarking, lapor,
-                        keterangan, durasi, jarak_m, waktu_konfirmasi
+                        no_lapor, prioritas, up3, ulp, posko,
+                        perkiraan_area_padam, estimasi_padam, titik_gangguan, no_tiang, nama_aset,
+                        tanggal_lapor, tanggal_padam, tanggal_nyala, status, durasi,
+                        jml_plgn, jml_x_plgn_padam, jml_plgn_termarking, ampere, weather
                     ) VALUES (
-                        $no_lapor_sql, $prioritas_sql, $sumber_sql, $tipe_sql, $klasifikasi_sql, $nama_sql, $status_sql,
-                        $alamat_sql, $lokasi_sql, $posko_sql, $telp_sql, $deskripsi_sql, $penyebab_sql,
-                        $tgl_lapor_sql, $tgl_padam_sql, $tgl_nyala_sql, $jml_sql, $lapor_sql,
-                        $ket_sql, $durasi_sql, $jarak_sql, $waktu_konf_sql
+                        $no_lapor_sql, $prioritas_sql, $up3_sql, $ulp_sql, $posko_sql,
+                        $area_sql, $estimasi_sql, $titik_sql, $tiang_sql, $aset_sql,
+                        $tgl_catat_sql, $tgl_ggn_sql, $tgl_nyala_sql, $status_sql, $durasi_sql,
+                        $jml_plgn_sql, $jml_x_sql, $jml_tm_sql, $ampere_sql, $weather_sql
                     )";
             if (mysql_query($sql)) {
-                send_monitoring_all_response(true, 'Data Monitoring All berhasil disimpan!', $redirect, $is_ajax, ['insert_id' => mysql_insert_id()]);
+                send_monitoring_all_response(true, 'Data Monitoring ALL APKT berhasil disimpan!', $redirect, $is_ajax, ['insert_id' => mysql_insert_id()]);
             }
             send_monitoring_all_response(false, 'Gagal menyimpan data: ' . mysql_error(), $redirect, $is_ajax);
         }
@@ -237,29 +413,27 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
         $sql = "UPDATE data_monitoring_all SET
                     no_lapor = $no_lapor_sql,
                     prioritas = $prioritas_sql,
-                    sumber_media = $sumber_sql,
-                    tipe_laporan = $tipe_sql,
-                    klasifikasi = $klasifikasi_sql,
-                    nama = $nama_sql,
-                    status = $status_sql,
-                    alamat_pelapor = $alamat_sql,
-                    lokasi = $lokasi_sql,
+                    up3 = $up3_sql,
+                    ulp = $ulp_sql,
                     posko = $posko_sql,
-                    no_telepon = $telp_sql,
-                    deskripsi = $deskripsi_sql,
-                    penyebab = $penyebab_sql,
-                    tanggal_lapor = $tgl_lapor_sql,
-                    tanggal_padam = $tgl_padam_sql,
+                    perkiraan_area_padam = $area_sql,
+                    estimasi_padam = $estimasi_sql,
+                    titik_gangguan = $titik_sql,
+                    no_tiang = $tiang_sql,
+                    nama_aset = $aset_sql,
+                    tanggal_lapor = $tgl_catat_sql,
+                    tanggal_padam = $tgl_ggn_sql,
                     tanggal_nyala = $tgl_nyala_sql,
-                    jml_plgn_termarking = $jml_sql,
-                    lapor = $lapor_sql,
-                    keterangan = $ket_sql,
+                    status = $status_sql,
                     durasi = $durasi_sql,
-                    jarak_m = $jarak_sql,
-                    waktu_konfirmasi = $waktu_konf_sql
+                    jml_plgn = $jml_plgn_sql,
+                    jml_x_plgn_padam = $jml_x_sql,
+                    jml_plgn_termarking = $jml_tm_sql,
+                    ampere = $ampere_sql,
+                    weather = $weather_sql
                 WHERE id = $id";
         if (mysql_query($sql)) {
-            send_monitoring_all_response(true, 'Data Monitoring All berhasil diperbarui!', $redirect, $is_ajax);
+            send_monitoring_all_response(true, 'Data Monitoring ALL APKT berhasil diperbarui!', $redirect, $is_ajax);
         }
         send_monitoring_all_response(false, 'Gagal memperbarui data: ' . mysql_error(), $redirect, $is_ajax);
     }
@@ -273,7 +447,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
             send_monitoring_all_response(false, 'ID data tidak valid.', $redirect, $is_ajax);
         }
         if (mysql_query("DELETE FROM data_monitoring_all WHERE id = $id")) {
-            send_monitoring_all_response(true, 'Data Monitoring All berhasil dihapus!', $redirect, $is_ajax);
+            send_monitoring_all_response(true, 'Data Monitoring ALL APKT berhasil dihapus!', $redirect, $is_ajax);
         }
         send_monitoring_all_response(false, 'Gagal menghapus data: ' . mysql_error(), $redirect, $is_ajax);
     }

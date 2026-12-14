@@ -1,16 +1,16 @@
 <?php
 require_once __DIR__ . '/proses_monitoring_all.php';
 
-// Ambil rentang tanggal_lapor dari data_monitoring_all
+// Ambil rentang Tgl Gangguan dari data_monitoring_all
 $min_mdy = date('m/01/Y');
 $max_mdy = date('m/d/Y');
 $last_date = '';
 
 $q_range = @mysql_query("SELECT 
-    DATE_FORMAT(MIN(DATE(tanggal_lapor)), '%m/%d/%Y') AS min_mdy,
-    DATE_FORMAT(MAX(DATE(tanggal_lapor)), '%m/%d/%Y') AS max_mdy,
-    DATE_FORMAT(MAX(DATE(tanggal_lapor)), '%d/%m/%Y') AS last_dmy,
-    MAX(DATE(tanggal_lapor)) AS max_iso
+    DATE_FORMAT(MIN(DATE(COALESCE(tanggal_padam, tanggal_lapor))), '%m/%d/%Y') AS min_mdy,
+    DATE_FORMAT(MAX(DATE(COALESCE(tanggal_padam, tanggal_lapor))), '%m/%d/%Y') AS max_mdy,
+    DATE_FORMAT(MAX(DATE(COALESCE(tanggal_padam, tanggal_lapor))), '%d/%m/%Y') AS last_dmy,
+    MAX(DATE(COALESCE(tanggal_padam, tanggal_lapor))) AS max_iso
     FROM data_monitoring_all");
 if ($q_range && $r_range = @mysql_fetch_assoc($q_range)) {
     if (!empty($r_range['min_mdy'])) {
@@ -22,32 +22,28 @@ if ($q_range && $r_range = @mysql_fetch_assoc($q_range)) {
     }
 }
 
-// Ambil daftar Posko dari data_monitoring_all dan kodeunit
-$posko_list = [];
-$qp = @mysql_query("SELECT DISTINCT posko FROM data_monitoring_all WHERE posko IS NOT NULL AND posko != '' ORDER BY posko ASC");
+// Ambil daftar ULP dari data_monitoring_all dan kodeunit
+$ulp_list = [];
+$qp = @mysql_query("SELECT DISTINCT COALESCE(NULLIF(ulp, ''), posko) AS ulp_val FROM data_monitoring_all WHERE COALESCE(NULLIF(ulp, ''), posko) IS NOT NULL AND COALESCE(NULLIF(ulp, ''), posko) != '' ORDER BY ulp_val ASC");
 if ($qp) {
     while ($rp = @mysql_fetch_assoc($qp)) {
-        if (!in_array($rp['posko'], $posko_list, true)) {
-            $posko_list[] = $rp['posko'];
+        if (!in_array($rp['ulp_val'], $ulp_list, true)) {
+            $ulp_list[] = $rp['ulp_val'];
         }
     }
 }
 $qu = @mysql_query("SELECT DISTINCT uraian FROM kodeunit WHERE uraian != '' ORDER BY kodeunit ASC");
 if ($qu) {
     while ($ru = @mysql_fetch_assoc($qu)) {
-        $posko_name = (stripos($ru['uraian'], 'POSKO') === 0) ? $ru['uraian'] : ('POSKO ' . $ru['uraian']);
-        if (!in_array($posko_name, $posko_list, true)) {
-            $posko_list[] = $posko_name;
+        $u_name = (stripos($ru['uraian'], 'ULP') === 0 || stripos($ru['uraian'], 'UP3') === 0) ? $ru['uraian'] : ('ULP ' . $ru['uraian']);
+        if (!in_array($u_name, $ulp_list, true)) {
+            $ulp_list[] = $u_name;
         }
     }
 }
 
 // Ambil daftar Status unik
-$status_options = [
-    'Lapor', 'Lapor (Kwh Periksa)', 'Lapor (Lapor Ulang)', 'Lapor (Cancel WO)',
-    'Penugasan Regu', 'Dalam Perjalanan', 'Dalam Pengerjaan', 'Menunggu Konfirmasi',
-    'Selesai', 'Selesai(GANGGUAN SISTEM)', 'Selesai(PEMADAMAN MELUAS)', 'Selesai(PEMADAMAN TERENCANA)', 'Dibatalkan'
-];
+$status_options = ['SELESAI', 'DALAM PENGERJAAN', 'DALAM PERJALANAN', 'PENUGASAN REGU', 'LAPOR', 'DIBATALKAN'];
 $qst = @mysql_query("SELECT DISTINCT status FROM data_monitoring_all WHERE status IS NOT NULL AND status != '' ORDER BY status ASC");
 if ($qst) {
     while ($rst = @mysql_fetch_assoc($qst)) {
@@ -63,7 +59,7 @@ if ($qst) {
         <meta charset="utf-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-        <title>Rekap Monitoring All - Monitoring Gangguan</title>
+        <title>Rekap Monitoring ALL APKT - Monitoring Gangguan</title>
         <meta content="Admin Dashboard" name="description" />
         <meta content="Mannatthemes" name="author" />
 
@@ -122,7 +118,7 @@ if ($qst) {
     <body class="fixed-left">
 
         <div class="d-flex justify-content-between align-items-center flex-wrap">
-            <h4 class="page-title">Rekap Monitoring All</h4>
+            <h4 class="page-title">Rekap Monitoring ALL APKT</h4>
             <a href="insertmonitoringall.php" class="btn btn-sm btn-outline-primary mb-2">
                 <i class="mdi mdi-plus-circle-outline"></i> Tambah Data (Insert Monitoring All)
             </a>
@@ -133,38 +129,38 @@ if ($qst) {
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-5 col-12 mb-3">
-                            <h6 class="sub-title mb-3">Range Tanggal Lapor</h6>
+                            <h6 class="sub-title mb-3">Range Tgl Gangguan</h6>
                             <div class="input-daterange input-group" id="date-range">
                                 <input type="text" class="form-control" required name="tglawal" placeholder="Start Date" value="<?php echo htmlspecialchars($min_mdy); ?>" />
                                 <input type="text" class="form-control" required name="tglakhir" placeholder="End Date" value="<?php echo htmlspecialchars($max_mdy); ?>" />
                             </div>
                             <?php if (!empty($last_date)): ?>
                                 <small class="text-muted mt-1 d-block">
-                                    <i class="fa fa-info-circle text-primary"></i> Data Monitoring All terakhir tercatat: <b><?php echo htmlspecialchars($last_date); ?></b>
+                                    <i class="fa fa-info-circle text-primary"></i> Data Monitoring ALL APKT terakhir tercatat: <b><?php echo htmlspecialchars($last_date); ?></b>
                                 </small>
                             <?php else: ?>
                                 <small class="text-muted mt-1 d-block">
-                                    <i class="fa fa-info-circle text-secondary"></i> Belum ada data Monitoring All tercatat pada database.
+                                    <i class="fa fa-info-circle text-secondary"></i> Belum ada data Monitoring ALL APKT tercatat pada database.
                                 </small>
                             <?php endif; ?>
                         </div>
 
                         <div class="col-md-4 col-12 mb-3">
-                            <h6 class="sub-title mb-3">Pilih Posko / Unit</h6>
-                            <select class="select2 form-control custom-select" name="posko" style="width: 100%;">
-                                <option value="ALL" selected>Semua Posko / Unit</option>
-                                <?php foreach ($posko_list as $pk): ?>
-                                    <option value="<?php echo htmlspecialchars($pk); ?>"><?php echo htmlspecialchars($pk); ?></option>
+                            <h6 class="sub-title mb-3">Unit Layanan Pelanggan (ULP)</h6>
+                            <select class="select2 form-control custom-select" name="ulp" style="width: 100%;">
+                                <option value="ALL" selected>Semua ULP</option>
+                                <?php foreach ($ulp_list as $u): ?>
+                                    <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
 
                         <div class="col-md-3 col-12 mb-3">
-                            <h6 class="sub-title mb-3">Status Laporan</h6>
+                            <h6 class="sub-title mb-3">Status</h6>
                             <select class="form-control custom-select" name="status_filter" style="width: 100%; height: 38px;">
                                 <option value="ALL" selected>Semua Status</option>
-                                <option value="__PROSES__">Dalam Proses / Lapor (Semua)</option>
-                                <option value="__SELESAI__">Selesai (Semua Kategori)</option>
+                                <option value="__PROSES__">Dalam Proses / Lapor</option>
+                                <option value="__SELESAI__">SELESAI</option>
                                 <optgroup label="Status Spesifik">
                                     <?php foreach ($status_options as $st): ?>
                                         <option value="<?php echo htmlspecialchars($st); ?>"><?php echo htmlspecialchars($st); ?></option>

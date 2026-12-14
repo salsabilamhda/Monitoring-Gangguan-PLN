@@ -22,21 +22,13 @@ if ($q_range && $r_range = @mysql_fetch_assoc($q_range)) {
     }
 }
 
-// Ambil daftar UP3 / Unit dari kodeunit dan data_fco
-$up3_list = [];
-$qu = @mysql_query("SELECT DISTINCT uraian FROM kodeunit WHERE uraian != '' ORDER BY CASE WHEN uraian LIKE '%UP3%' THEN 0 ELSE 1 END, uraian ASC");
-if ($qu) {
-    while ($ru = @mysql_fetch_assoc($qu)) {
-        if (!in_array($ru['uraian'], $up3_list, true)) {
-            $up3_list[] = $ru['uraian'];
-        }
-    }
-}
-$qu2 = @mysql_query("SELECT DISTINCT up3 FROM data_fco WHERE up3 != '' ORDER BY up3 ASC");
+// Ambil daftar ULP unik dari data_fco
+$ulp_list = ['PONOROGO', 'TRENGGALEK', 'PACITAN', 'BALONG'];
+$qu2 = @mysql_query("SELECT DISTINCT UPPER(TRIM(ulp)) AS ulp_val FROM data_fco WHERE ulp IS NOT NULL AND ulp != '' ORDER BY ulp_val ASC");
 if ($qu2) {
     while ($ru2 = @mysql_fetch_assoc($qu2)) {
-        if (!in_array($ru2['up3'], $up3_list, true)) {
-            $up3_list[] = $ru2['up3'];
+        if (!in_array($ru2['ulp_val'], $ulp_list, true)) {
+            $ulp_list[] = $ru2['ulp_val'];
         }
     }
 }
@@ -58,7 +50,7 @@ if ($qu2) {
         <link href="assets/plugins/colorpicker/asColorPicker.min.css" rel="stylesheet" type="text/css" />
         <link href="assets/plugins/select2/select2.min.css" rel="stylesheet" type="text/css" />
 
-        <link href="assets/plugins/bootstrap-colorpicker/css/bootstrap-colorpicker.min.css" rel="stylesheet">
+        <link href="assets/plugins/bootstrap-colorpicker/js/bootstrap-colorpicker.min.css" rel="stylesheet">
         <link href="assets/plugins/bootstrap-datepicker/css/bootstrap-datepicker.min.css" rel="stylesheet">
         <link href="assets/plugins/bootstrap-touchspin/css/jquery.bootstrap-touchspin.min.css" rel="stylesheet" />
         <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css">
@@ -106,7 +98,7 @@ if ($qu2) {
     <body class="fixed-left">
 
         <div class="d-flex justify-content-between align-items-center flex-wrap">
-            <h4 class="page-title">Rekap FCO</h4>
+            <h4 class="page-title">Rekap FCO (Jurnal FCO)</h4>
             <a href="insertfco.php" class="btn btn-sm btn-outline-primary mb-2">
                 <i class="mdi mdi-plus-circle-outline"></i> Tambah Data (Insert FCO)
             </a>
@@ -134,10 +126,10 @@ if ($qu2) {
                         </div>
 
                         <div class="col-md-4 col-12 mb-3">
-                            <h6 class="sub-title mb-3">Pilih Unit / UP3</h6>
-                            <select class="select2 form-control custom-select" name="up3" style="width: 100%;">
-                                <option value="ALL" selected>Semua Unit / UP3</option>
-                                <?php foreach ($up3_list as $u): ?>
+                            <h6 class="sub-title mb-3">Pilih ULP</h6>
+                            <select class="select2 form-control custom-select" name="ulp" style="width: 100%;">
+                                <option value="ALL" selected>Semua ULP</option>
+                                <?php foreach ($ulp_list as $u): ?>
                                     <option value="<?php echo htmlspecialchars($u); ?>"><?php echo htmlspecialchars($u); ?></option>
                                 <?php endforeach; ?>
                             </select>

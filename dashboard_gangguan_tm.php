@@ -218,6 +218,7 @@ sort($switchings_list);
 $filtered = [];
 $monthly_perm = array_fill(1, 12, 0);
 $monthly_temp = array_fill(1, 12, 0);
+$monthly_by_ulp = []; // ulp => ['total'=>[1..12], 'perm'=>[1..12], 'temp'=>[1..12]]
 
 $kpi_total = 0;
 $kpi_perm = 0;
@@ -263,6 +264,18 @@ foreach ($all_entries as $e) {
     if ($e['bulan'] >= 1 && $e['bulan'] <= 12) {
         if ($is_perm) $monthly_perm[$e['bulan']]++;
         else $monthly_temp[$e['bulan']]++;
+
+        $u_m = $e['ulp'];
+        if (!isset($monthly_by_ulp[$u_m])) {
+            $monthly_by_ulp[$u_m] = [
+                'total' => array_fill(1, 12, 0),
+                'perm' => array_fill(1, 12, 0),
+                'temp' => array_fill(1, 12, 0)
+            ];
+        }
+        $monthly_by_ulp[$u_m]['total'][$e['bulan']]++;
+        if ($is_perm) $monthly_by_ulp[$u_m]['perm'][$e['bulan']]++;
+        else $monthly_by_ulp[$u_m]['temp'][$e['bulan']]++;
     }
 
     if ($selected_bulan !== 'ALL' && (int)$selected_bulan !== (int)$e['bulan']) continue;
@@ -690,6 +703,25 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
   </div>
 </div>
 
+<!-- Charts Row 2b: Tren Gangguan TM per ULP per Bulan (12 Bulan) -->
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header-clean">
+        <h6><i class="fa fa-chart-bar me-2"></i>Tren Gangguan TM per ULP per Bulan (Jan &ndash; Des)</h6>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Mode Grafik ULP Bulanan">
+          <button type="button" class="btn btn-primary active py-1 px-2" data-ulp-mode="total" style="font-size:11px;">Total</button>
+          <button type="button" class="btn btn-outline-danger py-1 px-2" data-ulp-mode="perm" style="font-size:11px;"><?php echo htmlspecialchars($rule['label_benar']); ?></button>
+          <button type="button" class="btn btn-outline-success py-1 px-2" data-ulp-mode="temp" style="font-size:11px;"><?php echo htmlspecialchars($rule['label_salah']); ?></button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap"><canvas id="chartUlpMonthly"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Charts Row 3: Top 10 Penyulang & Top 10 Recloser -->
 <div class="row g-3 mb-3">
   <div class="col-lg-6">
@@ -1013,6 +1045,69 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
         y: { grid: { display: false } }
       }
     }
+  });
+
+  // 4b. Tren Gangguan TM per ULP per Bulan (12 Bulan)
+  const monthlyByUlpRaw = <?php echo json_encode($monthly_by_ulp); ?>;
+  const ulpPalette = {
+    'PONOROGO': '#242c6d',
+    'TRENGGALEK': '#0284c7',
+    'PACITAN': '#f59e0b',
+    'BALONG': '#10b981'
+  };
+  const fallbackColors = ['#7c3aed', '#ec4899', '#64748b', '#14b8a6'];
+  const ulpKeysMonthly = Object.keys(monthlyByUlpRaw).sort();
+
+  function buildUlpMonthlyDatasets(mode) {
+    return ulpKeysMonthly.map((u, idx) => ({
+      label: u,
+      data: Object.values(monthlyByUlpRaw[u][mode]),
+      backgroundColor: ulpPalette[u] || fallbackColors[idx % fallbackColors.length],
+      borderRadius: 4
+    }));
+  }
+
+  const chartUlpMonthly = new Chart(document.getElementById('chartUlpMonthly'), {
+    type: 'bar',
+    data: {
+      labels: <?php echo json_encode(array_values($month_short)); ?>,
+      datasets: buildUlpMonthlyDatasets('total')
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        datalabels: {
+          color: '#1e293b',
+          anchor: 'end',
+          align: 'top',
+          font: { weight: 'bold', size: 10 },
+          formatter: v => v > 0 ? v : ''
+        }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  document.querySelectorAll('[data-ulp-mode]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const mode = this.getAttribute('data-ulp-mode');
+      document.querySelectorAll('[data-ulp-mode]').forEach(b => {
+        const m = b.getAttribute('data-ulp-mode');
+        b.classList.remove('active', 'btn-primary', 'btn-danger', 'btn-success', 'btn-outline-primary', 'btn-outline-danger', 'btn-outline-success');
+        if (m === mode) {
+          b.classList.add('active', m === 'perm' ? 'btn-danger' : (m === 'temp' ? 'btn-success' : 'btn-primary'));
+        } else {
+          b.classList.add(m === 'perm' ? 'btn-outline-danger' : (m === 'temp' ? 'btn-outline-success' : 'btn-outline-primary'));
+        }
+      });
+      chartUlpMonthly.data.datasets = buildUlpMonthlyDatasets(mode);
+      chartUlpMonthly.update();
+    });
   });
 
   // 5. Top 10 Penyulang

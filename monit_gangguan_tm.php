@@ -43,6 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $no_ggn_ed = isset($_POST['no_gangguan']) ? trim($_POST['no_gangguan']) : '';
     $ulp_ed = isset($_POST['ulp']) ? trim($_POST['ulp']) : '';
     $sw_ed = isset($_POST['switching']) ? trim($_POST['switching']) : '';
+    if ($sw_ed === '__LAINNYA__') {
+        $sw_ed = isset($_POST['switching_lainnya']) ? trim($_POST['switching_lainnya']) : '';
+    }
     $peny_ed = isset($_POST['penyulang']) ? trim($_POST['penyulang']) : '';
     $rec_ed = isset($_POST['recloser']) ? trim($_POST['recloser']) : '';
     $tg_ed = isset($_POST['tgl_gangguan']) ? trim($_POST['tgl_gangguan']) : '';
@@ -874,7 +877,9 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
                   <option value="CO Jaringan">CO Jaringan</option>
                   <option value="CO Branch">CO Branch</option>
                   <option value="FCO">FCO</option>
+                  <option value="__LAINNYA__">Lainnya (ketik sendiri)...</option>
                 </select>
+                <input type="text" name="switching_lainnya" id="edit_switching_lainnya" class="form-control form-control-sm mt-1 d-none" placeholder="Ketik jenis switching...">
               </div>
             </div>
             <div class="row g-2 mb-3">
@@ -1152,6 +1157,21 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
       }
     }
 
+    function toggleSwitchingLainnya(val, customText) {
+      const $inp = $('#edit_switching_lainnya');
+      if (val === '__LAINNYA__') {
+        $inp.removeClass('d-none').prop('required', true);
+        if (typeof customText === 'string') $inp.val(customText);
+        $inp.focus();
+      } else {
+        $inp.addClass('d-none').prop('required', false).val('');
+      }
+    }
+
+    $('#edit_switching').on('change', function() {
+      toggleSwitchingLainnya($(this).val());
+    });
+
     function openEditTmModal(kode) {
       const d = tmData[kode];
       if (!d) return;
@@ -1159,7 +1179,30 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
       $('#edit_no_gangguan_hidden').val(d.no_gangguan);
       $('#edit_no_gangguan_disp').val(d.no_gangguan);
       setSelectValTm($('#edit_ulp'), d.ulp || '');
-      setSelectValTm($('#edit_switching'), d.switching || '');
+
+      const swVal = String(d.switching || '').trim();
+      const $swSel = $('#edit_switching');
+      let swMatched = null;
+      if (swVal !== '') {
+        $swSel.find('option').each(function() {
+          const opt = $(this).val();
+          if (opt && opt !== '__LAINNYA__' && opt.toUpperCase() === swVal.toUpperCase()) {
+            swMatched = opt;
+            return false;
+          }
+        });
+      }
+      if (swVal === '') {
+        $swSel.val('');
+        toggleSwitchingLainnya('');
+      } else if (swMatched !== null) {
+        $swSel.val(swMatched);
+        toggleSwitchingLainnya(swMatched);
+      } else {
+        $swSel.val('__LAINNYA__');
+        toggleSwitchingLainnya('__LAINNYA__', swVal);
+      }
+
       setSelectValTm($('#edit_penyulang'), d.penyulang || '');
       $('#edit_recloser').val(d.recloser || '');
       $('#edit_tgl_gangguan').val(toDatetimeLocalValue(d.tgl_gangguan));

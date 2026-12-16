@@ -515,6 +515,7 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
   </style>
 </head>
 <body>
+<div id="content-wrapper">
 
 <div class="dash-header">
   <div>
@@ -523,11 +524,14 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
       Analisis khusus Gangguan TM hasil VLOOKUP Bertingkat: <b>Rekap Kode J</b> &rarr; <b>Rekap FCO</b> &rarr; <b>Monitoring ALL APKT</b>
     </div>
   </div>
-  <div class="d-flex align-items-center gap-2 flex-wrap">
+  <div class="d-flex align-items-center gap-2 flex-wrap no-print">
     <span class="badge-rule">
       <i class="fa fa-sliders-h me-1"></i>
       Aturan: Durasi <?php echo htmlspecialchars($rule['operator'] . ' ' . $nilai_rule_fmt . ' ' . $satuan_label); ?> = <?php echo htmlspecialchars($rule['label_benar']); ?>
     </span>
+    <button type="button" class="btn btn-danger btn-sm shadow-sm d-flex align-items-center gap-1" id="btnExportPdf" onclick="exportToPdf()">
+      <i class="fa fa-file-pdf"></i> <span>Export PDF</span>
+    </button>
     <a href="rekap_gangguan_tm.php" class="btn btn-primary btn-sm" style="background-color:#242c6d; border-color:#242c6d;">
       <i class="fa fa-table me-1"></i> Buka Rekap Gangguan TM
     </a>
@@ -535,7 +539,7 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
 </div>
 
 <!-- Filter Bar -->
-<div class="card mb-3">
+<div class="card mb-3 filter-card">
   <div class="card-body py-3">
     <form method="GET" action="" class="row g-2 align-items-end">
       <div class="col-md-2 col-6">
@@ -1181,6 +1185,74 @@ $satuan_label = ($rule['satuan'] === 'detik') ? 'Detik' : 'Menit';
       }
     }
   });
+</script>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  async function exportToPdf() {
+    const btn = document.getElementById('btnExportPdf');
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> <span>Menyiapkan 1 Halaman A4...</span>';
+    btn.disabled = true;
+
+    const noPrintElements = document.querySelectorAll('.no-print, .filter-card');
+    noPrintElements.forEach(el => el.style.display = 'none');
+
+    const wrapper = document.getElementById('content-wrapper');
+
+    try {
+      const canvas = await html2canvas(wrapper, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.98);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 6;
+      const maxWidth = pageWidth - (margin * 2);
+      const maxHeight = pageHeight - (margin * 2);
+
+      const canvasRatio = canvas.width / canvas.height;
+      const pageRatio = maxWidth / maxHeight;
+
+      let finalWidth, finalHeight;
+      if (canvasRatio > pageRatio) {
+        finalWidth = maxWidth;
+        finalHeight = finalWidth / canvasRatio;
+      } else {
+        finalHeight = maxHeight;
+        finalWidth = finalHeight * canvasRatio;
+      }
+
+      const x = margin + (maxWidth - finalWidth) / 2;
+      const y = margin + (maxHeight - finalHeight) / 2;
+
+      pdf.addImage(imgData, 'JPEG', x, y, finalWidth, finalHeight);
+
+      const fileName = 'Dashboard_Gangguan_TM_<?php echo preg_replace('/[^a-zA-Z0-9_-]/', '_', $selected_tahun . '_' . $selected_bulan); ?>.pdf';
+      pdf.save(fileName);
+    } catch (err) {
+      console.error('PDF export error:', err);
+      alert('Gagal mengekspor PDF. Silakan coba lagi.');
+    } finally {
+      noPrintElements.forEach(el => el.style.display = '');
+      btn.innerHTML = originalHtml;
+      btn.disabled = false;
+    }
+  }
 </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 <?php
 include 'connect.php';
+require_admin_action(false);
 include 'kodej_helper.php';
 
 function compressImage($source, $destination, $quality = 70) {

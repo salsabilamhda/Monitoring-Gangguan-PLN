@@ -1,5 +1,6 @@
 <?php
 include "connect.php";
+require_admin_page();
 
 $sql = "CREATE TABLE IF NOT EXISTS `ukurgardu` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

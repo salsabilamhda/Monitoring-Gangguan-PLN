@@ -119,9 +119,11 @@ if ($qst) {
 
         <div class="d-flex justify-content-between align-items-center flex-wrap">
             <h4 class="page-title">Rekap Monitoring ALL APKT</h4>
+            <?php if (is_admin()): ?>
             <a href="insertmonitoringall.php" class="btn btn-sm btn-outline-primary mb-2">
                 <i class="mdi mdi-plus-circle-outline"></i> Tambah Data (Insert Monitoring All)
             </a>
+            <?php endif; ?>
         </div>
 
         <form action="monit_monitoring_all.php" target="frame23" method="POST">

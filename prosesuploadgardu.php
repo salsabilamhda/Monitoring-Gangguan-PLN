@@ -1,5 +1,6 @@
 <?php
 include "connect.php";
+require_admin_action(false);
 
 // Fungsi ubah tanggal dari mm/dd/yyyy ke yyyy-mm-dd
 function formatTanggal($value) {

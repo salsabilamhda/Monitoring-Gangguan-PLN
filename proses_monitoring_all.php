@@ -211,6 +211,7 @@ ensure_data_monitoring_all_table();
 if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) === 'proses_monitoring_all.php') {
     $action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : '';
     $is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || isset($_REQUEST['ajax']);
+    require_admin_action($is_ajax || $action === 'get' || $action === 'import_excel');
     $redirect = !empty($_REQUEST['redirect']) ? $_REQUEST['redirect'] : 'insertmonitoringall.php';
 
     if ($action === 'import_excel') {

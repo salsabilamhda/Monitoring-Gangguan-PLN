@@ -36,6 +36,7 @@ if (!function_exists('isImage')) {
 
 // Hapus data
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && isset($_POST['id_hapus'])) {
+    require_admin_action(false);
     $id_hapus = intval($_POST['id_hapus']);
     $gabungawal  = isset($_POST['awal']) ? $_POST['awal'] : '';
     $gabungakhir = isset($_POST['akhir']) ? $_POST['akhir'] : '';
@@ -73,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
 
 // Edit data gangguan
 if(isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit_gangguan'){
+    require_admin_action(false);
     $id_edit = intval($_POST['idgangguan']);
     $tglgangguan = mysql_real_escape_string(str_replace('T', ' ', $_POST['tglgangguan']));
     if(strlen($tglgangguan) == 16) $tglgangguan .= ':00';
@@ -619,7 +621,9 @@ while($row_j = mysql_fetch_assoc($q_jenis)) {
                       <div class='btn-action-group'>
                         <button type='button' class='btn btn-sm btn-info text-white btn-view' data-id='$idgangguan' title='Lihat Detail Data'>
                           <i class='fa fa-eye'></i> View
-                        </button>
+                        </button>";
+                if (is_admin()) {
+                    echo "
                         <button type='button' class='btn btn-sm btn-warning text-dark btn-edit' data-id='$idgangguan' title='Edit / Koreksi Data'>
                           <i class='fa fa-edit'></i> Edit
                         </button>
@@ -632,7 +636,9 @@ while($row_j = mysql_fetch_assoc($q_jenis)) {
                           <button type='button' class='btn btn-sm btn-danger btn-delete' title='Hapus Data'>
                             <i class='fa fa-trash'></i> Hapus
                           </button>
-                        </form>
+                        </form>";
+                }
+                echo "
                       </div>
                     </td>
                 </tr>";
@@ -810,9 +816,11 @@ while($row_j = mysql_fetch_assoc($q_jenis)) {
           <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
             <i class="fa fa-times me-1"></i> Tutup
           </button>
+          <?php if (is_admin()): ?>
           <button type="button" class="btn btn-warning btn-sm text-dark fw-bold" id="btnSwitchToEdit">
             <i class="fa fa-edit me-1"></i> Edit Data Ini
           </button>
+          <?php endif; ?>
         </div>
       </div>
     </div>

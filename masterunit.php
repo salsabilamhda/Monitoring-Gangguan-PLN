@@ -1,5 +1,6 @@
 <?php
 include "connect.php";
+require_admin_page();
 
 // Handle CRUD operations
 $error = "";

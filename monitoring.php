@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/connect.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -175,6 +178,7 @@
                                      <li><a href="rekapukurgardu.php" target="frame2367" class="waves-effect">Ukur Gardu</a></li>
                                 </ul>
                             </li>
+                            <?php if (is_admin()): ?>
                             <li>
                                 <a href="entridata.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database-plus"></i><span>Entri Data</span></a>
                             </li>
@@ -184,11 +188,13 @@
                             <li>
                                 <a href="rabastebang.php" target="frame2367" class="waves-effect"><i class="mdi mdi-content-cut"></i><span>Rabas Tebang Potong</span></a>
                             </li>
+                            <?php endif; ?>
 
                             <li class="menu-title">Kinerja</li>
                             <li>
                                 <a href="dashboard_gangguan_tm.php" target="frame2367" class="waves-effect"><i class="mdi mdi-view-dashboard"></i><span> Dashboard Gangguan TM</span></a>
                             </li>
+                            <?php if (is_admin()): ?>
                             <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-database-plus"></i><span> Insert</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
                                 <ul class="list-unstyled">
@@ -196,6 +202,7 @@
                                     <li><a href="insertmonitoringall.php" target="frame2367" class="waves-effect">Insert Monitoring All</a></li>
                                 </ul>
                             </li>
+                            <?php endif; ?>
                             <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-chart-bar"></i><span> Rekap</span> <span class="float-right"><i class="mdi mdi-chevron-right"></i></span> </a>
                                 <ul class="list-unstyled">
@@ -277,6 +284,7 @@
                                 </ul>
                             </li>-->
 
+                            <?php if (is_admin()): ?>
                             <li class="menu-title">Master Data</li>
                             <li>
                                 <a href="masterunit.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Unit </span></a>
@@ -293,6 +301,7 @@
                              <li>
                                 <a href="masterjenisgangguan.php" target="frame2367" class="waves-effect"><i class="mdi mdi-database"></i><span> Master Jenis Gangguan</span></a>
                             </li>
+                            <?php endif; ?>
                           <!--  <li class="has_sub">
                                 <a href="javascript:void(0);" class="waves-effect"><i class="mdi mdi-map-marker-multiple"></i><span> Maps </span> <span class="badge badge-pill badge-danger float-right">2</span></a>
                                 <ul class="list-unstyled">
@@ -368,6 +377,23 @@
                                         <span id="date_time"></span>
                                         <script type="text/javascript">window.onload = date_time('date_time');</script>
                                     </p>
+                                </li>
+                                <li class="list-inline-item" style="height: 70px; display: inline-flex; align-items: center; margin: 0 15px 0 0;">
+                                    <?php if (is_admin()): ?>
+                                        <span class="badge badge-warning text-dark mr-2 px-2 py-1" style="font-size:12px;">
+                                            <i class="mdi mdi-account-check mr-1"></i>Admin: <?php echo htmlspecialchars(current_admin_username()); ?>
+                                        </span>
+                                        <a href="logout.php" class="btn btn-sm btn-danger" style="font-weight:600;">
+                                            <i class="mdi mdi-logout mr-1"></i>Logout
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="badge badge-light text-dark mr-2 px-2 py-1" style="font-size:12px;">
+                                            <i class="mdi mdi-eye-outline mr-1"></i>Guest (Lihat Saja)
+                                        </span>
+                                        <a href="login.php" class="btn btn-sm btn-warning text-dark" style="font-weight:600;">
+                                            <i class="mdi mdi-login mr-1"></i>Login Admin
+                                        </a>
+                                    <?php endif; ?>
                                 </li>
 
                             </ul>

@@ -3,6 +3,7 @@ require_once __DIR__ . '/proses_monitoring_all.php';
 
 // Hapus data Monitoring ALL APKT
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && isset($_POST['id_hapus'])) {
+    require_admin_action(false);
     $id_hapus = (int)$_POST['id_hapus'];
     $red_awal = isset($_POST['awal']) ? trim($_POST['awal']) : '';
     $red_akhir = isset($_POST['akhir']) ? trim($_POST['akhir']) : '';
@@ -46,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus']) && is
 
 // Edit data Monitoring ALL APKT
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit_ma') {
+    require_admin_action(false);
     $id_edit = isset($_POST['id']) ? (int)$_POST['id'] : 0;
     $d = parse_monitoring_all_post();
 
@@ -587,6 +589,7 @@ function short_txt_rekap($txt, $limit = 32) {
                   <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail">
                     <i class="fa fa-eye"></i> View
                   </button>
+                  <?php if (is_admin()): ?>
                   <button type="button" class="btn btn-sm btn-warning text-dark btn-edit" data-id="<?php echo $id; ?>" title="Edit Data">
                     <i class="fa fa-edit"></i> Edit
                   </button>
@@ -601,6 +604,7 @@ function short_txt_rekap($txt, $limit = 32) {
                       <i class="fa fa-trash"></i> Hapus
                     </button>
                   </form>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>
@@ -712,9 +716,11 @@ function short_txt_rekap($txt, $limit = 32) {
           </div>
         </div>
         <div class="modal-footer">
+          <?php if (is_admin()): ?>
           <button type="button" class="btn btn-warning btn-sm fw-semibold" id="btnSwitchToEdit">
             <i class="fa fa-edit me-1"></i> Edit Data Ini
           </button>
+          <?php endif; ?>
           <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>

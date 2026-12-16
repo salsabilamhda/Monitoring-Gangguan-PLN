@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/proses_fco.php';
+require_admin_page();
 
 $error = "";
 $success = "";

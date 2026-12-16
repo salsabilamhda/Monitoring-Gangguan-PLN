@@ -99,9 +99,11 @@ if ($qu2) {
 
         <div class="d-flex justify-content-between align-items-center flex-wrap">
             <h4 class="page-title">Rekap FCO (Jurnal FCO)</h4>
+            <?php if (is_admin()): ?>
             <a href="insertfco.php" class="btn btn-sm btn-outline-primary mb-2">
                 <i class="mdi mdi-plus-circle-outline"></i> Tambah Data (Insert FCO)
             </a>
+            <?php endif; ?>
         </div>
 
         <form action="monit_fco.php" target="frame23" method="POST">

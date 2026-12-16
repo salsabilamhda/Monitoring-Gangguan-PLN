@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/proses_monitoring_all.php';
+require_admin_page();
 
 $error = "";
 $success = "";

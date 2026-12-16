@@ -3,6 +3,7 @@ require_once __DIR__ . '/rekap_tm_helper.php';
 
 // Hapus data dari Rekap Gangguan TM (soft-delete override)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'hapus_tm') {
+    require_admin_action(false);
     $no_ggn_del = isset($_POST['no_gangguan']) ? trim($_POST['no_gangguan']) : '';
     $res_del = ($no_ggn_del !== '') ? delete_rekap_tm_override($no_ggn_del) : false;
 
@@ -40,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Edit manual data Rekap Gangguan TM oleh Admin
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit_tm') {
+    require_admin_action(false);
     $no_ggn_ed = isset($_POST['no_gangguan']) ? trim($_POST['no_gangguan']) : '';
     $ulp_ed = isset($_POST['ulp']) ? trim($_POST['ulp']) : '';
     $sw_ed = isset($_POST['switching']) ? trim($_POST['switching']) : '';
@@ -87,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Simpan perubahan Ketentuan Kategori (Permanen / Temporer)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_kategori_rule') {
+    require_admin_action(false);
     $op = isset($_POST['rule_operator']) ? trim($_POST['rule_operator']) : '>';
     $nilai = isset($_POST['rule_nilai']) ? trim($_POST['rule_nilai']) : '2';
     $satuan = isset($_POST['rule_satuan']) ? trim($_POST['rule_satuan']) : 'menit';
@@ -645,9 +648,11 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
           <span class="rule-code">
             =IF(Durasi <?php echo htmlspecialchars($rule['operator']); ?> <?php echo htmlspecialchars($nilai_rule_fmt . ' ' . $satuan_label); ?>; "<?php echo htmlspecialchars($rule['label_benar']); ?>"; "<?php echo htmlspecialchars($rule['label_salah']); ?>")
           </span>
+          <?php if (is_admin()): ?>
           <button type="button" class="btn btn-sm btn-primary py-1 px-2 fw-semibold" style="font-size:11px; background-color:#242c6d; border-color:#242c6d;" data-bs-toggle="modal" data-bs-target="#modalRuleKategori">
             <i class="fa fa-cog me-1"></i> Edit Ketentuan
           </button>
+          <?php endif; ?>
         </div>
       </div>
 
@@ -710,6 +715,7 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
                   <button type="button" class="btn btn-sm btn-info text-white btn-view" data-kode="<?php echo htmlspecialchars($row['no_gangguan']); ?>" title="Lihat Detail Gangguan TM">
                     <i class="fa fa-eye"></i> View
                   </button>
+                  <?php if (is_admin()): ?>
                   <button type="button" class="btn btn-sm btn-warning text-dark btn-edit" data-kode="<?php echo htmlspecialchars($row['no_gangguan']); ?>" title="Edit / Isi Manual Switching & Atribut">
                     <i class="fa fa-edit"></i> Edit
                   </button>
@@ -725,6 +731,7 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
                       <i class="fa fa-trash"></i> Hapus
                     </button>
                   </form>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>

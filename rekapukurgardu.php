@@ -11,6 +11,7 @@ while ($d2 = mysql_fetch_object($q2)) $unit_list[] = $d2->namaulp;
 
 // Hapus satu data
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_id']) && is_numeric($_POST['hapus_id'])) {
+  require_admin_action(false);
   $id = intval($_POST['hapus_id']);
   mysql_query("DELETE FROM ukurgardu WHERE id = $id");
   echo "<script>alert('✅ Data berhasil dihapus'); window.location='rekapukurgardu.php';</script>";
@@ -19,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_id']) && is_num
 
 // Hapus semua
 if (isset($_POST['hapus_semua'])) {
+  require_admin_action(false);
   mysql_query("TRUNCATE TABLE ukurgardu");
   echo "<script>alert('⚠️ Semua data berhasil dihapus'); window.location='rekapukurgardu.php';</script>";
   exit;
@@ -119,10 +121,14 @@ if (isset($_POST['hapus_semua'])) {
           echo "
           <div class='card mt-3 p-3'>
             <div class='d-flex justify-content-between mb-2'>
-              <h6 class='fw-bold text-primary'>Tabel Rekap Pengukuran</h6>
+              <h6 class='fw-bold text-primary'>Tabel Rekap Pengukuran</h6>";
+          if (is_admin()) {
+            echo "
               <form method='POST' onsubmit=\"return confirm('⚠️ Hapus semua data?');\">
                 <button name='hapus_semua' class='btn btn-danger btn-sm'>🗑️ Hapus Semua</button>
-              </form>
+              </form>";
+          }
+          echo "
             </div>
             <div class='table-responsive'>
               <table id='garduTable' class='table table-striped table-bordered align-middle'>
@@ -155,11 +161,15 @@ if (isset($_POST['hapus_semua'])) {
               <td>{$r['tanggalpengukuran']}</td>
               <td class='$warna'>" . round($persen,1) . "%</td>
               <td class='text-center'>
-                <button type='button' class='btn btn-outline-primary btn-sm btnDetail' data-json='$encoded'>Detail</button>
+                <button type='button' class='btn btn-outline-primary btn-sm btnDetail' data-json='$encoded'>Detail</button>";
+            if (is_admin()) {
+              echo "
                 <form method='POST' action='' style='display:inline;' onsubmit='return confirm(\"Hapus data ini?\");'>
                   <input type='hidden' name='hapus_id' value='{$r['id']}'>
                   <button type='submit' class='btn btn-outline-danger btn-sm'>Hapus</button>
-                </form>
+                </form>";
+            }
+            echo "
               </td>
             </tr>";
             $no++;

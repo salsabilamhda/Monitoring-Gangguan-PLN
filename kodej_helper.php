@@ -76,7 +76,7 @@ function safeUnlinkUploadIfUnused($filename, $otherTable) {
 }
 
 function upsertRekapKodeJFromImport($dup_where, $fields, $duplicate_mode = 'replace') {
-    if (!isKodeJGangguan($fields['kodegangguan'] ?? '')) {
+    if (!isKodeJGangguan((isset($fields['kodegangguan']) ? $fields['kodegangguan'] : ''))) {
         return;
     }
     ensureRekapKodeJTable();

@@ -234,34 +234,34 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
 
         foreach ($rows as $idx => $r) {
             if (!is_array($r)) continue;
-            $kode_j = trim((string)($r['kode_j_apkt'] ?? ''));
-            $tanggal = normalize_fco_date_input($r['tanggal'] ?? '');
-            $up3 = trim((string)($r['up3'] ?? ''));
-            $ulp = trim((string)($r['ulp'] ?? ''));
-            $penyulang = trim((string)($r['penyulang'] ?? ''));
-            $fco = trim((string)($r['fco_branch_trafo'] ?? ''));
+            $kode_j = trim((string)((isset($r['kode_j_apkt']) ? $r['kode_j_apkt'] : '')));
+            $tanggal = normalize_fco_date_input((isset($r['tanggal']) ? $r['tanggal'] : ''));
+            $up3 = trim((string)((isset($r['up3']) ? $r['up3'] : '')));
+            $ulp = trim((string)((isset($r['ulp']) ? $r['ulp'] : '')));
+            $penyulang = trim((string)((isset($r['penyulang']) ? $r['penyulang'] : '')));
+            $fco = trim((string)((isset($r['fco_branch_trafo']) ? $r['fco_branch_trafo'] : '')));
 
             if ($tanggal === '' || $up3 === '' || $ulp === '' || $penyulang === '') {
                 $skipped++;
                 continue;
             }
 
-            $jam_gg = normalize_fco_time_input($r['jam_gangguan'] ?? '');
-            $jam_norm = normalize_fco_time_input($r['jam_normal'] ?? '');
-            $lama = normalize_fco_time_input($r['lama_gguan'] ?? '');
+            $jam_gg = normalize_fco_time_input((isset($r['jam_gangguan']) ? $r['jam_gangguan'] : ''));
+            $jam_norm = normalize_fco_time_input((isset($r['jam_normal']) ? $r['jam_normal'] : ''));
+            $lama = normalize_fco_time_input((isset($r['lama_gguan']) ? $r['lama_gguan'] : ''));
             if ($lama === '' && $jam_gg !== '' && $jam_norm !== '') {
                 $lama = hitung_lama_gguan($jam_gg, $jam_norm);
             }
-            $status_kode_j = trim((string)($r['status_kode_j'] ?? ''));
+            $status_kode_j = trim((string)((isset($r['status_kode_j']) ? $r['status_kode_j'] : '')));
             if ($status_kode_j === '') {
                 $status_kode_j = ($kode_j !== '') ? $kode_j : 'BELUM ADA KODE J';
             }
-            $jml_raw = trim((string)($r['jumlah_pelanggan'] ?? ''));
+            $jml_raw = trim((string)((isset($r['jumlah_pelanggan']) ? $r['jumlah_pelanggan'] : '')));
             $jml_pel_sql = ($jml_raw !== '' && is_numeric($jml_raw)) ? max(0, (int)$jml_raw) : 'NULL';
-            $penyebab = trim((string)($r['keterangan_penyebab'] ?? ''));
-            $tgl_entry = trim((string)($r['tanggal_entry_kode_j'] ?? ''));
-            $ket = trim((string)($r['keterangan'] ?? ''));
-            $switching = trim((string)($r['switching'] ?? ''));
+            $penyebab = trim((string)((isset($r['keterangan_penyebab']) ? $r['keterangan_penyebab'] : '')));
+            $tgl_entry = trim((string)((isset($r['tanggal_entry_kode_j']) ? $r['tanggal_entry_kode_j'] : '')));
+            $ket = trim((string)((isset($r['keterangan']) ? $r['keterangan'] : '')));
+            $switching = trim((string)((isset($r['switching']) ? $r['switching'] : '')));
             if ($switching === '') {
                 $switching = infer_fco_switching($fco);
             }

@@ -4,10 +4,14 @@ include "connect.php";
 // Ambil data dropdown
 $trafo_list = [];
 $unit_list = [];
-$q1 = mysql_query("SELECT DISTINCT namaaset FROM ukurgardu WHERE namaaset IS NOT NULL ORDER BY namaaset");
-while ($d1 = mysql_fetch_object($q1)) $trafo_list[] = $d1->namaaset;
-$q2 = mysql_query("SELECT DISTINCT namaulp FROM ukurgardu WHERE namaulp IS NOT NULL ORDER BY namaulp");
-while ($d2 = mysql_fetch_object($q2)) $unit_list[] = $d2->namaulp;
+$q1 = @mysql_query("SELECT DISTINCT namaaset FROM ukurgardu WHERE namaaset IS NOT NULL ORDER BY namaaset");
+if ($q1) {
+    while ($d1 = mysql_fetch_object($q1)) $trafo_list[] = $d1->namaaset;
+}
+$q2 = @mysql_query("SELECT DISTINCT namaulp FROM ukurgardu WHERE namaulp IS NOT NULL ORDER BY namaulp");
+if ($q2) {
+    while ($d2 = mysql_fetch_object($q2)) $unit_list[] = $d2->namaulp;
+}
 
 // Hapus satu data
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_id']) && is_numeric($_POST['hapus_id'])) {

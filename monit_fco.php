@@ -231,7 +231,7 @@ if ($hasil) {
         } else {
             $sum_ada++;
         }
-        $sum_pelanggan += (int)($row['jumlah_pelanggan'] ?? 0);
+        $sum_pelanggan += (int)((isset($row['jumlah_pelanggan']) ? $row['jumlah_pelanggan'] : 0));
     }
 }
 ?>
@@ -501,18 +501,18 @@ if ($hasil) {
                 $status_label = !empty($row['status_kode_j']) ? $row['status_kode_j'] : ($is_belum ? 'BELUM ADA KODE J' : $row['kode_j_apkt']);
                 $tgl_disp = !empty($row['tanggal']) ? date('d/m/Y', strtotime($row['tanggal'])) : '-';
                 $tgl_entry_disp = !empty($row['tanggal_entry_kode_j']) ? $row['tanggal_entry_kode_j'] : '-';
-                $penyebab_full = (string)($row['keterangan_penyebab'] ?? '');
+                $penyebab_full = (string)((isset($row['keterangan_penyebab']) ? $row['keterangan_penyebab'] : ''));
                 $penyebab_short = $penyebab_full !== '' ? (strlen($penyebab_full) > 35 ? substr($penyebab_full, 0, 35) . '...' : $penyebab_full) : '-';
-                $ket_full = (string)($row['keterangan'] ?? '');
+                $ket_full = (string)((isset($row['keterangan']) ? $row['keterangan'] : ''));
                 $ket_short = $ket_full !== '' ? (strlen($ket_full) > 35 ? substr($ket_full, 0, 35) . '...' : $ket_full) : '-';
             ?>
             <tr>
               <td><b><?php echo htmlspecialchars($row['kode_j_apkt'] ?: '-'); ?></b></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal'] ?? ''); ?>"><?php echo htmlspecialchars($tgl_disp); ?></td>
+              <td data-order="<?php echo htmlspecialchars((isset($row['tanggal']) ? $row['tanggal'] : '')); ?>"><?php echo htmlspecialchars($tgl_disp); ?></td>
               <td><?php echo htmlspecialchars($row['up3']); ?></td>
               <td class="text-start-col"><?php echo htmlspecialchars($row['ulp'] ?: '-'); ?></td>
               <td class="text-start-col"><?php echo htmlspecialchars($row['penyulang']); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars(($row['fco_branch_trafo'] ?? '') !== '' ? $row['fco_branch_trafo'] : '-'); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(((isset($row['fco_branch_trafo']) ? $row['fco_branch_trafo'] : '')) !== '' ? $row['fco_branch_trafo'] : '-'); ?></td>
               <td><?php echo htmlspecialchars($row['jam_gangguan'] ?: '-'); ?></td>
               <td><?php echo htmlspecialchars($row['jam_normal'] ?: '-'); ?></td>
               <td><?php echo htmlspecialchars($row['lama_gguan'] ?: '-'); ?></td>
@@ -525,7 +525,7 @@ if ($hasil) {
               <td class="text-start-col" title="<?php echo htmlspecialchars($penyebab_full); ?>"><?php echo htmlspecialchars($penyebab_short); ?></td>
               <td><?php echo htmlspecialchars($tgl_entry_disp); ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($ket_full); ?>"><?php echo htmlspecialchars($ket_short); ?></td>
-              <td><?php echo htmlspecialchars(($row['switching'] ?? '') !== '' ? $row['switching'] : 'CO Trafo'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['switching']) ? $row['switching'] : '')) !== '' ? $row['switching'] : 'CO Trafo'); ?></td>
               <td>
                 <div class="btn-action-group">
                   <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail Data FCO">

@@ -233,10 +233,10 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
 
         foreach ($rows as $idx => $r) {
             if (!is_array($r)) continue;
-            $no_lapor = trim((string)($r['no_gangguan_tm'] ?? $r['no_lapor'] ?? ''));
-            $tgl_catat = normalize_datetime_input($r['tgl_catat'] ?? $r['tanggal_lapor'] ?? '');
-            $tgl_ggn = normalize_datetime_input($r['tgl_gangguan'] ?? $r['tanggal_padam'] ?? '');
-            $tgl_nyala = normalize_datetime_input($r['tanggal_nyala'] ?? '');
+            $no_lapor = trim((string)((isset($r['no_gangguan_tm']) ? $r['no_gangguan_tm'] : (isset($r['no_lapor']) ? $r['no_lapor'] : ''))));
+            $tgl_catat = normalize_datetime_input((isset($r['tgl_catat']) ? $r['tgl_catat'] : (isset($r['tanggal_lapor']) ? $r['tanggal_lapor'] : '')));
+            $tgl_ggn = normalize_datetime_input((isset($r['tgl_gangguan']) ? $r['tgl_gangguan'] : (isset($r['tanggal_padam']) ? $r['tanggal_padam'] : '')));
+            $tgl_nyala = normalize_datetime_input((isset($r['tanggal_nyala']) ? $r['tanggal_nyala'] : ''));
 
             if ($tgl_ggn === '' && $tgl_catat !== '') $tgl_ggn = $tgl_catat;
             if ($tgl_catat === '' && $tgl_ggn !== '') $tgl_catat = $tgl_ggn;
@@ -246,28 +246,28 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && basename($_SERVER['SCRIPT_FILENAME']) 
                 continue;
             }
 
-            $prioritas = trim((string)($r['prioritas'] ?? ''));
-            $up3 = trim((string)($r['up3'] ?? ''));
-            $ulp = trim((string)($r['ulp'] ?? $r['posko'] ?? ''));
-            $area = trim((string)($r['perkiraan_area_padam'] ?? ''));
-            $estimasi = trim((string)($r['estimasi_padam'] ?? ''));
-            $titik = trim((string)($r['titik_gangguan'] ?? ''));
-            $tiang = trim((string)($r['no_tiang'] ?? ''));
-            $aset = trim((string)($r['nama_aset'] ?? ''));
-            $status = trim((string)($r['status'] ?? ''));
-            $durasi = trim((string)($r['durasi'] ?? ''));
+            $prioritas = trim((string)((isset($r['prioritas']) ? $r['prioritas'] : '')));
+            $up3 = trim((string)((isset($r['up3']) ? $r['up3'] : '')));
+            $ulp = trim((string)((isset($r['ulp']) ? $r['ulp'] : (isset($r['posko']) ? $r['posko'] : ''))));
+            $area = trim((string)((isset($r['perkiraan_area_padam']) ? $r['perkiraan_area_padam'] : '')));
+            $estimasi = trim((string)((isset($r['estimasi_padam']) ? $r['estimasi_padam'] : '')));
+            $titik = trim((string)((isset($r['titik_gangguan']) ? $r['titik_gangguan'] : '')));
+            $tiang = trim((string)((isset($r['no_tiang']) ? $r['no_tiang'] : '')));
+            $aset = trim((string)((isset($r['nama_aset']) ? $r['nama_aset'] : '')));
+            $status = trim((string)((isset($r['status']) ? $r['status'] : '')));
+            $durasi = trim((string)((isset($r['durasi']) ? $r['durasi'] : '')));
             if ($durasi === '' && $tgl_nyala !== '' && $tgl_ggn !== '') {
                 $durasi = hitung_durasi_monitoring_all($tgl_ggn, $tgl_nyala);
             }
 
-            $jml_plgn_raw = trim((string)($r['jml_plgn'] ?? ''));
+            $jml_plgn_raw = trim((string)((isset($r['jml_plgn']) ? $r['jml_plgn'] : '')));
             $jml_plgn_sql = ($jml_plgn_raw !== '' && is_numeric(str_replace([',', '.'], '', $jml_plgn_raw)))
                 ? (int)str_replace([',', '.'], '', $jml_plgn_raw) : 'NULL';
-            $jml_x = trim((string)($r['jml_x_plgn_padam'] ?? ''));
-            $jml_tm_raw = trim((string)($r['jml_plgn_termarking'] ?? ''));
+            $jml_x = trim((string)((isset($r['jml_x_plgn_padam']) ? $r['jml_x_plgn_padam'] : '')));
+            $jml_tm_raw = trim((string)((isset($r['jml_plgn_termarking']) ? $r['jml_plgn_termarking'] : '')));
             $jml_tm_sql = ($jml_tm_raw !== '' && is_numeric($jml_tm_raw)) ? max(0, (int)$jml_tm_raw) : 'NULL';
-            $ampere = trim((string)($r['ampere'] ?? ''));
-            $weather = trim((string)($r['weather'] ?? ''));
+            $ampere = trim((string)((isset($r['ampere']) ? $r['ampere'] : '')));
+            $weather = trim((string)((isset($r['weather']) ? $r['weather'] : '')));
 
             $no_lapor_sql = "'" . mysql_real_escape_string($no_lapor) . "'";
             $prioritas_sql = sql_nullable_val($prioritas);

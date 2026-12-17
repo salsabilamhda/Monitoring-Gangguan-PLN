@@ -230,7 +230,7 @@ $sum_termarking = 0;
 if ($hasil) {
     while ($row = mysql_fetch_assoc($hasil)) {
         $id = (int)$row['id'];
-        $st_upper = strtoupper(trim((string)($row['status'] ?? '')));
+        $st_upper = strtoupper(trim((string)((isset($row['status']) ? $row['status'] : ''))));
         $is_selesai = (strpos($st_upper, 'SELESAI') === 0);
         $is_batal = ($st_upper === 'DIBATALKAN');
 
@@ -247,8 +247,8 @@ if ($hasil) {
         } elseif (!$is_batal) {
             $sum_proses++;
         }
-        $sum_plgn += (int)($row['jml_plgn'] ?? 0);
-        $sum_termarking += (int)($row['jml_plgn_termarking'] ?? 0);
+        $sum_plgn += (int)((isset($row['jml_plgn']) ? $row['jml_plgn'] : 0));
+        $sum_termarking += (int)((isset($row['jml_plgn_termarking']) ? $row['jml_plgn_termarking'] : 0));
     }
 }
 
@@ -543,7 +543,7 @@ function short_txt_rekap($txt, $limit = 32) {
             $no = 1;
             foreach ($rows_list as $row):
                 $id = (int)$row['id'];
-                $st_val = trim((string)($row['status'] ?? ''));
+                $st_val = trim((string)((isset($row['status']) ? $row['status'] : '')));
                 $st_up = strtoupper($st_val);
                 if (strpos($st_up, 'SELESAI') === 0) {
                     $st_badge_cls = 'badge-st-selesai';
@@ -553,24 +553,24 @@ function short_txt_rekap($txt, $limit = 32) {
                     $st_badge_cls = 'badge-st-proses';
                 }
 
-                $area_full = trim((string)($row['perkiraan_area_padam'] ?? ''));
-                $titik_full = trim((string)($row['titik_gangguan'] ?? ''));
-                $aset_full = trim((string)($row['nama_aset'] ?? ''));
+                $area_full = trim((string)((isset($row['perkiraan_area_padam']) ? $row['perkiraan_area_padam'] : '')));
+                $titik_full = trim((string)((isset($row['titik_gangguan']) ? $row['titik_gangguan'] : '')));
+                $aset_full = trim((string)((isset($row['nama_aset']) ? $row['nama_aset'] : '')));
             ?>
             <tr>
               <td align="center"><?php echo $no++; ?></td>
               <td><b><?php echo htmlspecialchars($row['no_lapor']); ?></b></td>
-              <td><?php echo htmlspecialchars(($row['prioritas'] ?? '') !== '' ? $row['prioritas'] : '-'); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars(($row['up3'] ?? '') !== '' ? $row['up3'] : '-'); ?></td>
-              <td class="text-start-col"><?php echo htmlspecialchars(($row['ulp'] ?? '') !== '' ? $row['ulp'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['prioritas']) ? $row['prioritas'] : '')) !== '' ? $row['prioritas'] : '-'); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(((isset($row['up3']) ? $row['up3'] : '')) !== '' ? $row['up3'] : '-'); ?></td>
+              <td class="text-start-col"><?php echo htmlspecialchars(((isset($row['ulp']) ? $row['ulp'] : '')) !== '' ? $row['ulp'] : '-'); ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($area_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($area_full)); ?></td>
-              <td><?php echo htmlspecialchars(($row['estimasi_padam'] ?? '') !== '' ? $row['estimasi_padam'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['estimasi_padam']) ? $row['estimasi_padam'] : '')) !== '' ? $row['estimasi_padam'] : '-'); ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($titik_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($titik_full)); ?></td>
-              <td><?php echo htmlspecialchars(($row['no_tiang'] ?? '') !== '' ? $row['no_tiang'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['no_tiang']) ? $row['no_tiang'] : '')) !== '' ? $row['no_tiang'] : '-'); ?></td>
               <td class="text-start-col" title="<?php echo htmlspecialchars($aset_full); ?>"><?php echo htmlspecialchars(short_txt_rekap($aset_full)); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_lapor'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_lapor'])); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_padam'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_padam'])); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tanggal_nyala'] ?? ''); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_nyala'])); ?></td>
+              <td data-order="<?php echo htmlspecialchars((isset($row['tanggal_lapor']) ? $row['tanggal_lapor'] : '')); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_lapor'])); ?></td>
+              <td data-order="<?php echo htmlspecialchars((isset($row['tanggal_padam']) ? $row['tanggal_padam'] : '')); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_padam'])); ?></td>
+              <td data-order="<?php echo htmlspecialchars((isset($row['tanggal_nyala']) ? $row['tanggal_nyala'] : '')); ?>"><?php echo htmlspecialchars(fmt_dt_rekap($row['tanggal_nyala'])); ?></td>
               <td>
                 <?php if ($st_val !== ''): ?>
                   <span class="badge <?php echo $st_badge_cls; ?>"><?php echo htmlspecialchars($st_val); ?></span>
@@ -578,12 +578,12 @@ function short_txt_rekap($txt, $limit = 32) {
                   -
                 <?php endif; ?>
               </td>
-              <td><?php echo htmlspecialchars(($row['durasi'] ?? '') !== '' ? $row['durasi'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['durasi']) ? $row['durasi'] : '')) !== '' ? $row['durasi'] : '-'); ?></td>
               <td><?php echo ($row['jml_plgn'] !== null && $row['jml_plgn'] !== '') ? number_format((int)$row['jml_plgn']) : '-'; ?></td>
-              <td><?php echo htmlspecialchars(($row['jml_x_plgn_padam'] ?? '') !== '' ? $row['jml_x_plgn_padam'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['jml_x_plgn_padam']) ? $row['jml_x_plgn_padam'] : '')) !== '' ? $row['jml_x_plgn_padam'] : '-'); ?></td>
               <td><?php echo ($row['jml_plgn_termarking'] !== null && $row['jml_plgn_termarking'] !== '') ? number_format((int)$row['jml_plgn_termarking']) : '-'; ?></td>
-              <td><?php echo htmlspecialchars(($row['ampere'] ?? '') !== '' ? $row['ampere'] : '-'); ?></td>
-              <td><?php echo htmlspecialchars(($row['weather'] ?? '') !== '' ? $row['weather'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['ampere']) ? $row['ampere'] : '')) !== '' ? $row['ampere'] : '-'); ?></td>
+              <td><?php echo htmlspecialchars(((isset($row['weather']) ? $row['weather'] : '')) !== '' ? $row['weather'] : '-'); ?></td>
               <td>
                 <div class="btn-action-group">
                   <button type="button" class="btn btn-sm btn-info text-white btn-view" data-id="<?php echo $id; ?>" title="Lihat Detail">

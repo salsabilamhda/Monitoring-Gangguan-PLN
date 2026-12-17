@@ -116,8 +116,8 @@ require_once __DIR__ . '/connect.php';
 
     <body class="fixed-left">
 
-        <!-- Loader -->
-        <div id="preloader"><div id="status"><div class="spinner"></div></div></div>
+        <!-- Loader dinonaktifkan agar tidak pernah menahan tampilan -->
+        <div id="preloader" style="display:none !important;"><div id="status" style="display:none !important;"><div class="spinner"></div></div></div>
 
         <!-- Begin page -->
         <div id="wrapper">
@@ -445,6 +445,16 @@ require_once __DIR__ . '/connect.php';
 
         <!-- App js -->
         <script src="assets/js/app.js?v=<?php echo time(); ?>"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(function() {
+                    var st = document.getElementById('status');
+                    var pre = document.getElementById('preloader');
+                    if (st) st.style.display = 'none';
+                    if (pre) pre.style.display = 'none';
+                }, 800);
+            });
+        </script>
 
     </body>
 </html>

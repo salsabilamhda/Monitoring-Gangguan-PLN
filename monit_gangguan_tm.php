@@ -237,9 +237,9 @@ if ($q_ma) {
             $recloser = $map_fco[$lookup_key]['recloser'];
             $sumber_attr = 'Rekap FCO';
         } else {
-            $raw_ulp_ma = trim((string)($ma['ulp'] ?? ''));
+            $raw_ulp_ma = trim((string)((isset($ma['ulp']) ? $ma['ulp'] : '')));
             if ($raw_ulp_ma === '') {
-                $raw_ulp_ma = trim((string)($ma['posko'] ?? ''));
+                $raw_ulp_ma = trim((string)((isset($ma['posko']) ? $ma['posko'] : '')));
             }
             $ulp = trim((string)preg_replace('/^POSKO\s+/i', '', $raw_ulp_ma));
             $switching = '';
@@ -250,7 +250,7 @@ if ($q_ma) {
 
         $tgl_ggn = !empty($ma['tanggal_padam']) ? $ma['tanggal_padam'] : $ma['tanggal_lapor'];
         $tgl_nyala = !empty($ma['tanggal_nyala']) ? $ma['tanggal_nyala'] : '';
-        $durasi_menit = compute_durasi_menit_tm($tgl_ggn, $tgl_nyala, $ma['durasi'] ?? '');
+        $durasi_menit = compute_durasi_menit_tm($tgl_ggn, $tgl_nyala, (isset($ma['durasi']) ? $ma['durasi'] : ''));
 
         $raw_entries[] = [
             'no_gangguan' => $no_gangguan_raw,
@@ -700,9 +700,9 @@ $excel_batas_menit = ($rule['satuan'] === 'detik')
               <td class="text-start-col"><?php echo htmlspecialchars($row['switching']); ?></td>
               <td class="text-start-col"><?php echo htmlspecialchars($row['penyulang']); ?></td>
               <td class="text-start-col"><?php echo htmlspecialchars($row['recloser']); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tgl_gangguan'] ?? ''); ?>"><?php echo htmlspecialchars($row['tgl_ggn_disp']); ?></td>
-              <td data-order="<?php echo htmlspecialchars($row['tgl_nyala'] ?? ''); ?>"><?php echo htmlspecialchars($row['tgl_nyala_disp']); ?></td>
-              <td class="text-end-col" data-order="<?php echo htmlspecialchars((string)($row['durasi_menit'] ?? -1)); ?>">
+              <td data-order="<?php echo htmlspecialchars((isset($row['tgl_gangguan']) ? $row['tgl_gangguan'] : '')); ?>"><?php echo htmlspecialchars($row['tgl_ggn_disp']); ?></td>
+              <td data-order="<?php echo htmlspecialchars((isset($row['tgl_nyala']) ? $row['tgl_nyala'] : '')); ?>"><?php echo htmlspecialchars($row['tgl_nyala_disp']); ?></td>
+              <td class="text-end-col" data-order="<?php echo htmlspecialchars((string)((isset($row['durasi_menit']) ? $row['durasi_menit'] : -1))); ?>">
                 <?php echo htmlspecialchars($row['durasi_disp']); ?>
               </td>
               <td>

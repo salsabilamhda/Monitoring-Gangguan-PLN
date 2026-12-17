@@ -99,7 +99,7 @@ if ($q_ma) {
             $recloser = trim((string)$map_fco[$lookup_key]['recloser']);
             $sumber = 'Rekap FCO';
         } else {
-            $raw_ulp = trim((string)($ma['ulp'] ?? $ma['posko'] ?? ''));
+            $raw_ulp = trim((string)((isset($ma['ulp']) ? $ma['ulp'] : (isset($ma['posko']) ? $ma['posko'] : ''))));
             $ulp = normalize_ulp_label($raw_ulp);
             $switching = 'Belum Terpetakan';
             $penyulang = '';
@@ -109,7 +109,7 @@ if ($q_ma) {
 
         $tgl_ggn = !empty($ma['tanggal_padam']) ? $ma['tanggal_padam'] : $ma['tanggal_lapor'];
         $tgl_nyala = !empty($ma['tanggal_nyala']) ? $ma['tanggal_nyala'] : '';
-        $durasi_menit = dash_compute_durasi_menit($tgl_ggn, $tgl_nyala, $ma['durasi'] ?? '');
+        $durasi_menit = dash_compute_durasi_menit($tgl_ggn, $tgl_nyala, (isset($ma['durasi']) ? $ma['durasi'] : ''));
         $ts = !empty($tgl_ggn) ? strtotime($tgl_ggn) : false;
         $yr = $ts ? (int)date('Y', $ts) : 0;
         $mo = $ts ? (int)date('n', $ts) : 0;
@@ -129,8 +129,8 @@ if ($q_ma) {
             'tgl_gangguan' => $tgl_ggn,
             'tgl_nyala' => $tgl_nyala,
             'durasi_menit' => $durasi_menit,
-            'jml_plgn' => (int)($ma['jml_plgn'] ?? 0),
-            'weather' => trim((string)($ma['weather'] ?? '')),
+            'jml_plgn' => (int)((isset($ma['jml_plgn']) ? $ma['jml_plgn'] : 0)),
+            'weather' => trim((string)((isset($ma['weather']) ? $ma['weather'] : ''))),
             'kategori' => evaluasi_kategori_tm($durasi_menit, $rule),
             'sumber' => $sumber
         ];
@@ -315,7 +315,7 @@ foreach ($all_entries as $e) {
 
     // Per Switching
     $sw = $e['switching'];
-    $by_switching[$sw] = ($by_switching[$sw] ?? 0) + 1;
+    $by_switching[$sw] = ((isset($by_switching[$sw]) ? $by_switching[$sw] : 0)) + 1;
 
     // Per Penyulang
     if ($e['penyulang'] !== '') {
@@ -328,13 +328,13 @@ foreach ($all_entries as $e) {
     // Per Recloser
     if ($e['recloser'] !== '') {
         $rc = strtoupper($e['recloser']);
-        $by_recloser[$rc] = ($by_recloser[$rc] ?? 0) + 1;
+        $by_recloser[$rc] = ((isset($by_recloser[$rc]) ? $by_recloser[$rc] : 0)) + 1;
     }
 
     // Per Weather
     if ($e['weather'] !== '') {
         $w = ucwords(strtolower($e['weather']));
-        $by_weather[$w] = ($by_weather[$w] ?? 0) + 1;
+        $by_weather[$w] = ((isset($by_weather[$w]) ? $by_weather[$w] : 0)) + 1;
     }
 }
 
@@ -356,7 +356,10 @@ arsort($by_weather);
 $recent_rows = array_slice($filtered, 0, 10);
 $longest_rows = $filtered;
 usort($longest_rows, function ($a, $b) {
-    return (float)($b['durasi_menit'] ?? -1) <=> (float)($a['durasi_menit'] ?? -1);
+    $va = (float)(isset($a['durasi_menit']) ? $a['durasi_menit'] : -1);
+    $vb = (float)(isset($b['durasi_menit']) ? $b['durasi_menit'] : -1);
+    if ($vb == $va) return 0;
+    return ($vb > $va) ? 1 : -1;
 });
 $longest_rows = array_slice($longest_rows, 0, 10);
 

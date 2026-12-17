@@ -251,16 +251,16 @@ function build_rekap_tm_lookup_maps() {
             if ($key === '' || isset($map_fco[$key])) {
                 continue;
             }
-            $raw_ulp = trim((string)($r2['ulp'] ?? ''));
+            $raw_ulp = trim((string)((isset($r2['ulp']) ? $r2['ulp'] : '')));
             if ($raw_ulp === '') {
-                $raw_ulp = trim((string)($r2['up3'] ?? ''));
+                $raw_ulp = trim((string)((isset($r2['up3']) ? $r2['up3'] : '')));
             }
             $ulp_fco = trim((string)preg_replace('/^ULP\s+/i', '', $raw_ulp));
             if ($ulp_fco === '') {
                 $ulp_fco = $raw_ulp;
             }
 
-            $raw_sw = trim((string)($r2['switching'] ?? ''));
+            $raw_sw = trim((string)((isset($r2['switching']) ? $r2['switching'] : '')));
             if ($raw_sw !== '') {
                 $switching_fco = $raw_sw;
             } else {
